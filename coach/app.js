@@ -2588,10 +2588,11 @@ function renderRecipeWeightEach() {
 function renderCook() {
   chipRow($('#cook-sections'),
     [{ label: 'Recipes', v: 'recipes' }, { label: 'Plan', v: 'plan' },
-     { label: 'Shopping', v: 'shopping' }, { label: 'Road', v: 'road' }],
+     { label: 'Shopping', v: 'shopping' }, { label: 'Road', v: 'road' },
+     { label: 'Dough', v: 'dough' }],
     (i) => i.v === cookSection,
     (i) => {
-      cookSection = i.v;
+      setCookSection(i.v);
       $('#recipe-form').classList.add('hidden');
       recipeImport = null;
       renderCook();
@@ -2601,11 +2602,20 @@ function renderCook() {
   $('#cook-plan').classList.toggle('hidden', cookSection !== 'plan');
   $('#cook-shopping').classList.toggle('hidden', cookSection !== 'shopping');
   $('#cook-road').classList.toggle('hidden', cookSection !== 'road');
+  $('#cook-dough').classList.toggle('hidden', cookSection !== 'dough');
 
   if (cookSection === 'recipes') renderCookRecipes();
   if (cookSection === 'plan') renderCookPlan();
   if (cookSection === 'shopping') renderCookShopping();
   if (cookSection === 'road') renderCookRoad();
+  if (cookSection === 'dough') renderCookDough();
+}
+
+/* The recipe search is a filter for the moment, not a setting: nothing is
+ * stored, and moving to another section clears it. */
+function setCookSection(v) {
+  if (v !== cookSection) $('#recipe-search').value = '';
+  cookSection = v;
 }
 
 /* A chip is a button whose selected state is drawn in colour. Colour is not
@@ -2634,6 +2644,7 @@ function cookEl(tag, cls, text) {
 function renderCookRecipes() {
   const list = $('#recipe-list');
   list.innerHTML = '';
+  $('#recipe-search-wrap').classList.toggle('hidden', !recipes.length);
 
   if (!recipes.length) {
     list.appendChild(cookEl('p', 'muted',
@@ -2642,7 +2653,14 @@ function renderCookRecipes() {
     return;
   }
 
-  [...recipes].sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
+  const query = $('#recipe-search').value;
+  const shown = recipes.filter((r) => CoachDough.recipeMatches(r, query));
+  if (!shown.length) {
+    list.appendChild(cookEl('p', 'muted', `No recipe matches "${query.trim()}".`));
+    return;
+  }
+
+  shown.sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
     const card = cookEl('div', 'card');
     card.appendChild(cookEl('strong', null, r.name));
     card.appendChild(cookEl('p', 'muted', servingsLabel(r.servings)));
@@ -2678,9 +2696,51 @@ function renderCookRecipes() {
     };
     card.appendChild(send);
 
+    // The recipe as plain text: the share sheet, or paper. Neither is a send
+    // and neither records anything.
+    const share = cookEl('button', 'chip', 'Share');
+    share.setAttribute('aria-label', `Share ${r.name}`);
+    share.onclick = (event) => {
+      event.stopPropagation();
+      shareText(CoachDough.storedRecipeText(r), share);
+    };
+    card.appendChild(share);
+
+    const print = cookEl('button', 'chip', 'Print');
+    print.setAttribute('aria-label', `Print ${r.name}`);
+    print.onclick = (event) => {
+      event.stopPropagation();
+      printText(r.name, CoachDough.storedRecipeText(r));
+    };
+    card.appendChild(print);
+
     card.onclick = () => openRecipeForm(r.id);
     list.appendChild(card);
   });
+}
+
+$('#recipe-search').oninput = () => renderCookRecipes();
+
+/* Plain text out through the system share sheet, or onto the clipboard where
+ * a browser has no share sheet, saying "Copied" on the button that asked.
+ * Cancelling the sheet is not a failure and copies nothing. */
+async function shareText(text, button) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    const label = button.textContent;
+    button.textContent = 'Copied';
+    setTimeout(() => { button.textContent = label; }, 1500);
+  } catch (e) {
+    alert('Copying was blocked by the browser.');
+  }
 }
 
 const RECIPE_DETAIL_INPUTS = { saturatedFatG: '#r-sat', sugarG: '#r-sugar', sodiumMg: '#r-sodium' };
@@ -2865,6 +2925,165 @@ function addLibraryRecipe(body) {
   save(COOK_KEY.recipes, recipes);
   return recipe;
 }
+
+/* ---------------- COOK: Dough ----------------
+ *
+ * A calculator over dough.js. Its state is in memory only, starting from
+ * Neapolitan's defaults each time the page loads, and nothing reaches the
+ * library until Save as recipe. The piece weight is held in grams and shown in
+ * the coach's recipe weight unit, the same preference the recipe editor's
+ * weight uses, so switching the unit converts and never relabels. */
+let dough = CoachDough.defaultInput();
+
+const doughUnit = () => recipeWeightUnit().abbreviation;
+const DOUGH_PERCENT_FIELD = (key) => `#dough-p-${key}`;
+
+function fillSelect(select, items, value) {
+  if (!select.options.length) {
+    items.forEach((item) => {
+      const o = document.createElement('option');
+      o.value = item.id;
+      o.textContent = item.name;
+      select.appendChild(o);
+    });
+  }
+  select.value = value;
+}
+
+/* Every control from the state. Called when the section opens and after a
+ * pick that changes more than one field, never while a field is being typed
+ * in, so a half-typed number is not rewritten under the cursor. */
+function renderCookDough() {
+  const style = CoachDough.style(dough.style);
+  fillSelect($('#dough-style'), CoachDough.STYLES, dough.style);
+  fillSelect($('#dough-yeast'), CoachDough.YEAST_TYPES, dough.yeastType);
+  fillSelect($('#dough-ferment'), CoachDough.FERMENTATIONS, dough.fermentation);
+  $('#dough-pieces').value = dough.pieces;
+
+  chipRow($('#dough-unit'),
+    Object.values(RECIPE_WEIGHT_UNITS),
+    (u) => u.key === recipeWeightUnit().key,
+    (u) => {
+      settings.recipeWeightUnit = u.key;
+      save(KEY.settings, settings);
+      renderCookDough();
+    });
+  $('#dough-weight-label').textContent = `Piece weight (${doughUnit()})`;
+  $('#dough-weight').value = CoachDough.roundText(
+    doughUnit() === 'oz' ? CoachDough.ouncesFromGrams(dough.pieceGrams) : dough.pieceGrams, 2);
+
+  const percents = CoachDough.effectivePercents(dough);
+  CoachDough.PERCENT_KEYS.forEach((key) => {
+    $(DOUGH_PERCENT_FIELD(key)).value = CoachDough.roundText(percents[key], 4);
+  });
+
+  $('#dough-diameter-wrap').classList.toggle('hidden', !style.pizza);
+  renderDoughDiameters();
+  renderDoughResult();
+}
+
+/* Diameter is an offer, for the three pizza styles: picking one sets the
+ * piece weight to its suggestion, and typing a weight unpicks it. */
+function renderDoughDiameters() {
+  const style = CoachDough.style(dough.style);
+  if (!style.pizza) return;
+  chipRow($('#dough-diameter'),
+    CoachDough.DIAMETERS.map((d) => ({ label: `${d} in`, d })),
+    (i) => i.d === dough.diameter,
+    (i) => {
+      dough.diameter = i.d;
+      dough.pieceGrams = CoachDough.suggestedPieceGrams(style, i.d);
+      renderCookDough();
+    });
+}
+
+function renderDoughResult() {
+  const unit = doughUnit();
+  $('#dough-summary').textContent = CoachDough.summary(dough, unit);
+  $('#dough-amount-head').textContent = unit === 'oz' ? 'Ounces' : 'Grams';
+  const body = $('#dough-table tbody');
+  body.innerHTML = '';
+  CoachDough.rows(dough).forEach((r) => {
+    const tr = document.createElement('tr');
+    tr.appendChild(cookEl('td', null, r.name));
+    tr.appendChild(cookEl('td', null, CoachDough.amountText(r.grams, unit, r.isYeast)));
+    tr.appendChild(cookEl('td', null, CoachDough.percentText(r.percent, r.isYeast)));
+    body.appendChild(tr);
+  });
+  $('#dough-ferment-line').textContent = CoachDough.FERMENTATIONS
+    .find((f) => f.id === dough.fermentation).line;
+}
+
+$('#dough-style').onchange = () => {
+  // A style seeds every percentage and a piece weight; the yeast and the
+  // fermentation the coach chose stay.
+  dough = CoachDough.defaultInput($('#dough-style').value, dough.yeastType, dough.fermentation);
+  renderCookDough();
+};
+
+/* A different yeast or fermentation converts the style's yeast again. Edited
+ * percentages keep the other four as typed. */
+function doughYeastChanged() {
+  dough.yeastType = $('#dough-yeast').value;
+  dough.fermentation = $('#dough-ferment').value;
+  if (dough.percents) {
+    dough.percents.yeast = CoachDough.convertedYeast(dough.style, dough.yeastType, dough.fermentation);
+  }
+  renderCookDough();
+}
+$('#dough-yeast').onchange = doughYeastChanged;
+$('#dough-ferment').onchange = doughYeastChanged;
+
+// Only a whole number from 1 to 24 is taken; anything else waits for the
+// field to settle, then reads back as the last good value.
+$('#dough-pieces').oninput = () => {
+  const n = Number($('#dough-pieces').value);
+  if (!Number.isInteger(n) || n < CoachDough.MIN_PIECES || n > CoachDough.MAX_PIECES) return;
+  dough.pieces = n;
+  renderDoughResult();
+};
+$('#dough-pieces').onchange = () => { $('#dough-pieces').value = dough.pieces; };
+
+$('#dough-weight').oninput = () => {
+  const v = parseFloat($('#dough-weight').value);
+  if (!isFinite(v) || v <= 0) return;
+  dough.pieceGrams = doughUnit() === 'oz' ? CoachDough.gramsFromOunces(v) : v;
+  dough.diameter = null;
+  renderDoughDiameters();
+  renderDoughResult();
+};
+$('#dough-weight').onchange = () => {
+  const v = parseFloat($('#dough-weight').value);
+  if (!isFinite(v) || v <= 0) renderCookDough();
+};
+
+// Any edit takes all five fields as they stand, a blank as 0.
+CoachDough.PERCENT_KEYS.forEach((key) => {
+  $(DOUGH_PERCENT_FIELD(key)).oninput = () => {
+    const fields = {};
+    CoachDough.PERCENT_KEYS.forEach((k) => { fields[k] = $(DOUGH_PERCENT_FIELD(k)).value; });
+    dough.percents = CoachDough.percentsFromFields(fields);
+    renderDoughResult();
+  };
+});
+$('#dough-p-reset').onclick = () => {
+  dough.percents = null;
+  renderCookDough();
+};
+
+$('#dough-share').onclick = () => shareText(CoachDough.text(dough, doughUnit()), $('#dough-share'));
+$('#dough-print').onclick = () =>
+  printText(CoachDough.recipeTitle(dough, doughUnit()), CoachDough.text(dough, doughUnit()));
+
+/* An ordinary recipe, written the way the editor's Save writes one (its lines
+ * through parseIngredient, through addLibraryRecipe), then opened in the
+ * editor so the coach can cost it. */
+$('#dough-save').onclick = () => {
+  const recipe = addLibraryRecipe(CoachDough.recipeBody(dough, doughUnit(), parseIngredient));
+  setCookSection('recipes');
+  renderCook();
+  openRecipeForm(recipe.id);
+};
 
 function renderCookPlan() {
   const select = $('#plan-client');
@@ -4046,9 +4265,16 @@ function printWeek(clientId) {
   const lines = CoachPrintout.lines(clientName, week[0], settings.name, days,
     (key) => CoachPrintout.dayTitle(key));
 
+  printPage((page) => lines.forEach((line) => page.appendChild(cookEl('p', 'print-' + line.style, line.text))),
+    CoachPrintout.fileName(clientName, week[0]).replace(/\.pdf$/, ''));
+}
+
+/* Fills the container only print shows, prints, and empties it again. The
+ * document title is the file name the dialog's Save as PDF suggests. */
+function printPage(fill, documentTitle) {
   const page = $('#printout');
   page.innerHTML = '';
-  lines.forEach((line) => page.appendChild(cookEl('p', 'print-' + line.style, line.text)));
+  fill(page);
 
   const title = document.title;
   const done = () => {
@@ -4057,9 +4283,15 @@ function printWeek(clientId) {
     page.innerHTML = '';
   };
   window.addEventListener('afterprint', done, { once: true });
-  document.title = CoachPrintout.fileName(clientName, week[0]).replace(/\.pdf$/, '');
+  document.title = documentTitle;
   document.body.classList.add('printing');
   window.print();
+}
+
+/* A recipe or a dough on paper: its Share text, line for line, as one block. */
+function printText(title, text) {
+  printPage((page) => page.appendChild(cookEl('pre', 'print-text', text)),
+    String(title || '').replace(/[\/\\:?*"<>|]/g, '') || 'Recipe');
 }
 
 $('#tplan-print').onclick = () => printWeek(trainClientId);
@@ -4591,7 +4823,7 @@ async function consumeRecipeLink(text) {
 }
 
 function showRecipeCook() {
-  cookSection = 'recipes';
+  setCookSection('recipes');
   showTab('cook');
   ['#rp-panel', '#rc-panel', '#bm-panel', '#rl-error'].forEach((id) => $(id).classList.add('hidden'));
 }
