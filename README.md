@@ -62,6 +62,14 @@ opposite direction: the plan rides in the fragment, so dugcanlift.com never
 sees it either. A plan is addressed to one client and their app refuses one
 meant for someone else.
 
+**Dough** is a calculator in baker's percentages for pizza and bread: pick a
+style, how many pieces and how heavy, the yeast and how long it ferments, and
+it gives the flour, water, salt and yeast. *Save as recipe* makes an ordinary
+recipe of it. The rules and words are the kit's (`dough.js`, checked against
+dugcanlift-kit's shared fixtures in `coach/fixtures/`); change them in every
+Cook build or in none. A recipe card also has *Share* and *Print*, which give
+the recipe as plain text, and the recipe list has a search field.
+
 A recipe gets into Cook four ways: written by hand, copied from the bundled
 catalogue, pasted as text, or sent from a recipe website with the **Send to
 Coach** bookmarklet (Cook → *Send recipes from your browser*). See "Recipe
