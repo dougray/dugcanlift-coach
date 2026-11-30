@@ -70,6 +70,14 @@ dugcanlift-kit's shared fixtures in `coach/fixtures/`); change them in every
 Cook build or in none. A recipe card also has *Share* and *Print*, which give
 the recipe as plain text, and the recipe list has a search field.
 
+The **shopping list** is one client's: the lines their planned week needs, plus
+whatever you add — typed, or from a recipe card's *Add ingredients to the list*
+at the servings you choose. Any line can carry a note and a tick; *Clear ticks*
+unticks that client's list and removes the ticked items you added. *Share* and
+*Print* give it as plain text, notes and ticks included. Added items and notes
+stay on this device and travel in backups (`shopping.js`,
+[BACKUP-FORMAT.md](coach/BACKUP-FORMAT.md)); they never ride in a plan link.
+
 A recipe gets into Cook four ways: written by hand, copied from the bundled
 catalogue, pasted as text, or sent from a recipe website with the **Send to
 Coach** bookmarklet (Cook → *Send recipes from your browser*). See "Recipe
