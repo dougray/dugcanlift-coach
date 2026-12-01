@@ -50,7 +50,8 @@ test('testScaledLines', () => {
 });
 
 test('testZeroServingsRecipeScalesAsOne', () => {
-  [0, null, undefined, -3, 'junk'].forEach((own) => {
+  // 0.0001 is how the iPhones store a blank servings field.
+  [0, null, undefined, -3, 'junk', 0.0001].forEach((own) => {
     const s = M.create([], own);
     assert.equal(s.servings, 1, String(own));
     assert.deepEqual(M.ingredientLines(s, ingredients),
