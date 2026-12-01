@@ -78,6 +78,29 @@ unticks that client's list and removes the ticked items you added. *Share* and
 stay on this device and travel in backups (`shopping.js`,
 [BACKUP-FORMAT.md](coach/BACKUP-FORMAT.md)); they never ride in a plan link.
 
+**Day totals.** Under each day in Cook → *Plan* sit two lines: "1640 of 1748
+kcal" and "Protein 120 of 160 g · Carbs 150 of 167 g · Fat 55 of 49 g". Each
+meal's figures are its recipe's *current* per-serving nutrition times its
+servings, looked up by `recipeId` exactly as the plan link reads them, so the
+day matches what the client is sent; a meal whose recipe is gone, or whose
+macros were never entered (all zeros), has no nutrition and is never counted
+as zero -- the first line ends "· from 3 of 4 meals" instead, and a day with no
+such meal shows nothing. The goal is the selected client's own, from their
+link; a client who sent none, or a 0-calorie one, gets totals only ("1640
+kcal"). Measured against, never graded: no color, no bar, no "over". Sums are
+rounded once, last, half away from zero (`dough.js`'s `roundText`), with no
+grouping. The rule is `plan-day-totals.js`, a port of dugcanlift-kit's
+`data/plan-day-totals-reference.mjs`, checked against the kit's
+`coach/fixtures/plan-day-totals-cases.json` (pinned by its `.sha256`); change
+it in all six builds or in none. Nothing new is stored and the plan link is
+byte for byte what it was. Spec: LIFT superproject
+`docs/superpowers/specs/2026-11-30-plan-day-totals-design.md`.
+
+In the shopping list's text, unparsed text that only repeats the line's own
+name (trimmed, any case) is left out, and an added item follows the same rule:
+"1 tbsp olive oil" plus a bare "olive oil" reads "olive oil, 1 tbsp" on the
+list, in Share and Print, and when added (kit 1.19.1).
+
 A recipe gets into Cook four ways: written by hand, copied from the bundled
 catalogue, pasted as text, or sent from a recipe website with the **Send to
 Coach** bookmarklet (Cook → *Send recipes from your browser*). See "Recipe
