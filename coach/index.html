@@ -217,12 +217,21 @@
       <label for="recipe-search" class="sronly">Search your recipes</label>
       <input type="search" id="recipe-search" autocomplete="off" placeholder="Search by name or ingredient">
     </div>
+    <div class="chips" id="recipe-tags" aria-label="Tags"></div>
     <div id="recipe-list"></div>
   </div>
 
   <div id="recipe-form" class="card hidden">
     <label for="r-name">Name</label>
     <input type="text" id="r-name" placeholder="Beef chili">
+
+    <label for="r-tag-input">Tags</label>
+    <div class="tagchips" id="r-tags"></div>
+    <div class="row tagadd">
+      <input type="text" id="r-tag-input" maxlength="40" autocomplete="off" list="r-tag-suggestions" placeholder="Add tag">
+      <button class="ghost" id="r-tag-add">Add tag</button>
+    </div>
+    <datalist id="r-tag-suggestions"></datalist>
 
     <label for="r-servings">Servings</label>
     <input type="number" id="r-servings" inputmode="decimal" value="4">
@@ -329,6 +338,10 @@
           <button id="shop-add">Add</button>
         </div>
       </div>
+      <label class="switchrow" for="shop-by-aisle">
+        <input type="checkbox" id="shop-by-aisle" checked>
+        Group by aisle
+      </label>
       <div class="card" id="shop-list"></div>
       <div class="card">
         <button class="ghost wide" id="shop-clear">Clear ticks</button>
@@ -580,11 +593,45 @@
 
 </main>
 
+<!-- Cook mode: one step at a time, full screen, the screen held on while it
+     is open (cook-mode.js for the rules, screen-hold.js for the screen). -->
+<div id="cook-mode" class="hidden" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+  <div class="cm-head">
+    <h2 id="cm-title" tabindex="-1"></h2>
+    <button class="ghost" id="cm-close">Close</button>
+  </div>
+  <div id="cm-body">
+    <p class="cm-label" id="cm-label" aria-live="polite"></p>
+    <div class="cm-step" id="cm-step"></div>
+    <div id="cm-empty" class="hidden">
+      <p class="cm-step">This recipe has no steps yet.</p>
+      <button class="wide" id="cm-edit">Edit</button>
+    </div>
+  </div>
+  <div id="cm-ingredients" class="hidden" aria-labelledby="cm-ingredients-title">
+    <strong id="cm-ingredients-title" tabindex="-1">Ingredients</strong>
+    <div class="cm-servings">
+      <button class="ghost" id="cm-fewer" aria-label="Fewer servings">&minus;</button>
+      <span id="cm-servings" aria-live="polite"></span>
+      <button class="ghost" id="cm-more" aria-label="More servings">+</button>
+    </div>
+    <ul id="cm-ingredient-list"></ul>
+  </div>
+  <div class="cm-foot">
+    <button class="ghost" id="cm-back">Back</button>
+    <button class="ghost" id="cm-show-ingredients" aria-expanded="false" aria-controls="cm-ingredients">Ingredients</button>
+    <button id="cm-next">Next</button>
+  </div>
+</div>
+
 <!-- The week on paper, or a recipe or a dough as text: filled and shown only
      while one of the Print buttons is printing (printout.js, dough.js,
      style.css "@media print"). -->
 <div id="printout"></div>
 
+<script src="cook/aisles.js"></script>
+<script src="cook/cook-mode.js"></script>
+<script src="cook/tags.js"></script>
 <script src="parser.js"></script>
 <script src="recipe-import.js"></script>
 <script src="recipe-link.js"></script>
@@ -603,6 +650,8 @@
 <script src="printout.js"></script>
 <script src="dough.js"></script>
 <script src="shopping.js"></script>
+<script src="recipe-tags.js"></script>
+<script src="screen-hold.js"></script>
 <script src="plan-day-totals.js"></script>
 <script src="street-offer.js"></script>
 <script src="map/map.js"></script>

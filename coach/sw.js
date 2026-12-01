@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'coach-v51';
+const CACHE = 'coach-v52';
 
 // The street map's engine (MapLibre, 1 MB) and its glyph ranges are not in
 // the install bundle: they are fetched the first time a map is shown and kept
@@ -39,6 +39,13 @@ const SHELL = [
   '/coach/dough.js',
   '/coach/shopping.js',
   '/coach/plan-day-totals.js',
+  // The kit's Cook rules (aisles, Cook mode, tags), Coach's side of tags,
+  // and Cook mode's screen hold.
+  '/coach/cook/aisles.js',
+  '/coach/cook/cook-mode.js',
+  '/coach/cook/tags.js',
+  '/coach/recipe-tags.js',
+  '/coach/screen-hold.js',
   // The street map's own script, css, styles and license text are small, so
   // they install with the shell. MapLibre itself (1 MB, 276 KB on the wire) and
   // the glyph ranges are not here: they are fetched the first time a map is

@@ -1896,6 +1896,11 @@ function restoreLibrary(parsed) {
     ['sessions', sessions, 'scheduled session'],
   ];
   const added = [];
+  // Tags first: a recipe already here keeps its own and gains the file's,
+  // ignoring case, before the merge below skips it for having the same id.
+  // Nothing is removed, and a file from before tags changes nothing
+  // (recipe-tags.js, BACKUP-FORMAT.md).
+  CoachRecipeTags.restore(recipes, parsed.recipes);
   stores.forEach(([key, target, noun]) => {
     if (!Array.isArray(parsed[key])) return;
     let n = 0;
@@ -2662,9 +2667,19 @@ function renderCook() {
 /* The recipe search is a filter for the moment, not a setting: nothing is
  * stored, and moving to another section clears it. */
 function setCookSection(v) {
-  if (v !== cookSection) $('#recipe-search').value = '';
+  if (v !== cookSection) {
+    $('#recipe-search').value = '';
+    recipeTagChip = null;
+  }
   cookSection = v;
 }
+
+/* The tag chip the recipe list is filtered by: null is All. A filter for the
+ * moment like the search, never stored, and cleared with it. */
+let recipeTagChip = null;
+
+/* A recipe's tags as stored, read leniently (recipe-tags.js). */
+const recipeTags = (r) => CoachRecipeTags.of(r);
 
 /* A chip is a button whose selected state is drawn in colour. Colour is not
  * a state to a screen reader, so it says so -- `aria-pressed`, the spelling
@@ -2701,8 +2716,20 @@ function renderCookRecipes() {
     return;
   }
 
+  // Tags: All, then one chip per tag in use, most used first (the kit's
+  // RecipeTags rules). A chip whose last recipe went falls back to All. The
+  // list shows a recipe when it matches the search AND the chip.
+  const chips = CoachRecipeTags.chips(recipes);
+  recipeTagChip = LiftRecipeTags.selection(recipeTagChip, chips);
+  $('#recipe-tags').classList.toggle('hidden', !chips.length);
+  chipRow($('#recipe-tags'),
+    [{ label: 'All', v: null }].concat(chips.map((t) => ({ label: t, v: t }))),
+    (i) => i.v === recipeTagChip,
+    (i) => { recipeTagChip = i.v; renderCookRecipes(); });
+
   const query = $('#recipe-search').value;
-  const shown = recipes.filter((r) => CoachDough.recipeMatches(r, query));
+  const shown = CoachRecipeTags.shown(recipes, recipeTagChip,
+    (r) => CoachDough.recipeMatches(r, query));
   if (!shown.length) {
     list.appendChild(cookEl('p', 'muted', `No recipe matches "${query.trim()}".`));
     return;
@@ -2712,6 +2739,8 @@ function renderCookRecipes() {
     const card = cookEl('div', 'card');
     card.appendChild(cookEl('strong', null, r.name));
     card.appendChild(cookEl('p', 'muted', servingsLabel(r.servings)));
+    const tags = recipeTags(r);
+    if (tags.length) card.appendChild(cookEl('p', 'muted recipetags', tags.join(' · ')));
 
     const n = r.nutritionPerServing;
     // " · estimated" after the macros when they are an estimate, as Coach
@@ -2724,6 +2753,15 @@ function renderCookRecipes() {
       card.appendChild(cookEl('p', 'muted',
         `${r.ingredients.length} ingredient${r.ingredients.length === 1 ? '' : 's'}`));
     }
+
+    // Cook mode: the recipe one step at a time, the screen held on.
+    const cook = cookEl('button', 'chip', 'Cook');
+    cook.setAttribute('aria-label', `Cook ${r.name}`);
+    cook.onclick = (event) => {
+      event.stopPropagation();
+      openCookMode(r.id);
+    };
+    card.appendChild(cook);
 
     // A click anywhere on the card still opens it; Edit is the same thing as
     // a real button, so a keyboard or switch can reach the form (and Delete,
@@ -2803,6 +2841,184 @@ async function shareText(text, button) {
   }
 }
 
+/* ---------------- COOK: Cook mode ----------------
+ *
+ * One step per screen in large type, "Step 3 of 8", Back and Next (and the
+ * arrow keys), and Ingredients with a servings stepper. The paging, the
+ * scaling and the words are the kit's (cook/cook-mode.js, LiftCookMode), the
+ * same in all six Cook builds: blank steps dropped, Next stops at the last
+ * step, servings step by 1 from the recipe's own with a floor of 1, a parsed
+ * line scales and an unparsed one reads as written, and a number inside a
+ * step never scales. The screen is held on while it is open and let go on
+ * close and when the page is hidden (screen-hold.js). Nothing is stored:
+ * closing forgets the step and the servings. */
+const cookScreen = CoachScreenHold.create(navigator, document);
+let cooking = null;   // { recipeId, state, opener }
+
+function openCookMode(recipeId) {
+  const r = recipeById(recipeId);
+  if (!r) return;
+  const from = document.activeElement;
+  cooking = {
+    recipeId,
+    state: LiftCookMode.create(r.steps || [], r.servings),
+    opener: from && from !== document.body ? from : null,
+  };
+  $('#cm-title').textContent = r.name;
+  $('#cm-ingredients').classList.add('hidden');
+  $('#cm-show-ingredients').setAttribute('aria-expanded', 'false');
+  $('#cook-mode').classList.remove('hidden');
+  document.body.classList.add('cooking');
+  renderCookMode();
+  cookScreen.hold();
+  $('#cm-title').focus({ preventScroll: true });
+}
+
+function closeCookMode() {
+  if (!cooking) return;
+  const back = cooking.opener;
+  cooking = null;
+  cookScreen.release();
+  $('#cook-mode').classList.add('hidden');
+  document.body.classList.remove('cooking');
+  if (back && back.isConnected && back.offsetParent !== null) back.focus({ preventScroll: true });
+}
+
+/* A rule from cook-mode.js, applied to the open recipe's state. */
+function cookModeDo(fn, ...args) {
+  if (!cooking) return;
+  const next = fn(cooking.state, ...args);
+  if (next && typeof next === 'object') cooking.state = next;
+  renderCookMode();
+}
+
+function renderCookMode() {
+  if (!cooking) return;
+  const r = recipeById(cooking.recipeId);
+  const state = cooking.state;
+  const has = LiftCookMode.hasSteps(state);
+  $('#cm-empty').classList.toggle('hidden', has);
+  $('#cm-step').classList.toggle('hidden', !has);
+  $('#cm-label').classList.toggle('hidden', !has);
+  $('#cm-back').classList.toggle('hidden', !has);
+  $('#cm-next').classList.toggle('hidden', !has);
+  if (has) {
+    $('#cm-label').textContent = LiftCookMode.stepLabel(state);
+    $('#cm-step').textContent = LiftCookMode.step(state);
+    $('#cm-back').disabled = !LiftCookMode.canGoBack(state);
+    $('#cm-next').disabled = !LiftCookMode.canGoNext(state);
+  }
+  $('#cm-servings').textContent = servingsLabel(state.servings);
+  $('#cm-fewer').disabled = state.servings <= 1;
+  const list = $('#cm-ingredient-list');
+  list.innerHTML = '';
+  LiftCookMode.ingredientLines(state, (r && r.ingredients) || [])
+    .forEach((line) => list.appendChild(cookEl('li', null, line)));
+}
+
+$('#cm-close').onclick = closeCookMode;
+$('#cm-back').onclick = () => cookModeDo(LiftCookMode.back);
+$('#cm-next').onclick = () => cookModeDo(LiftCookMode.next);
+$('#cm-fewer').onclick = () => cookModeDo(LiftCookMode.stepServings, -1);
+$('#cm-more').onclick = () => cookModeDo(LiftCookMode.stepServings, 1);
+$('#cm-show-ingredients').onclick = () => {
+  const panel = $('#cm-ingredients');
+  const open = panel.classList.toggle('hidden') === false;
+  $('#cm-show-ingredients').setAttribute('aria-expanded', String(open));
+};
+// No steps: Edit closes Cook mode and opens the recipe in the editor.
+$('#cm-edit').onclick = () => {
+  const id = cooking && cooking.recipeId;
+  closeCookMode();
+  if (id) openRecipeForm(id);
+};
+
+// The arrow keys page, Escape closes. Only while Cook mode is open, and never
+// while a field has the keyboard.
+document.addEventListener('keydown', (event) => {
+  if (!cooking || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'Escape') { event.preventDefault(); closeCookMode(); return; }
+  if (event.key === 'ArrowRight') { event.preventDefault(); cookModeDo(LiftCookMode.next); }
+  if (event.key === 'ArrowLeft') { event.preventDefault(); cookModeDo(LiftCookMode.back); }
+});
+
+// A swipe on a touch screen pages too: sideways, at least 60 px, and more
+// sideways than down, so scrolling a long step never turns the page.
+(() => {
+  let start = null;
+  const body = $('#cm-body');
+  body.addEventListener('pointerdown', (e) => {
+    start = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY };
+  });
+  body.addEventListener('pointerup', (e) => {
+    if (!start || !cooking) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    cookModeDo(dx < 0 ? LiftCookMode.next : LiftCookMode.back);
+  });
+  body.addEventListener('pointercancel', () => { start = null; });
+})();
+
+/* The tags on the recipe in the editor, as the coach is changing them. Saved
+ * only with the recipe. */
+let tagsDraft = [];
+
+function renderFormTags() {
+  const box = $('#r-tags');
+  box.innerHTML = '';
+  tagsDraft.forEach((tag) => {
+    const chip = cookEl('button', 'chip');
+    chip.type = 'button';
+    chip.appendChild(cookEl('span', null, tag));
+    chip.appendChild(cookEl('span', null, '\u00d7'));
+    chip.lastChild.setAttribute('aria-hidden', 'true');
+    chip.setAttribute('aria-label', `Remove ${tag}`);
+    chip.onclick = () => {
+      tagsDraft = tagsDraft.filter((t) => t !== tag);
+      renderFormTags();
+    };
+    box.appendChild(chip);
+  });
+  box.classList.toggle('hidden', !tagsDraft.length);
+  renderTagSuggestions();
+}
+
+// The tags already in use, minus those on this recipe, that contain what has
+// been typed: a coach's "Dinner" stays "Dinner" rather than gaining "dinner".
+function renderTagSuggestions() {
+  const list = $('#r-tag-suggestions');
+  list.innerHTML = '';
+  const chips = CoachRecipeTags.chips(recipes);
+  LiftRecipeTags.suggestions($('#r-tag-input').value, tagsDraft, chips).forEach((t) => {
+    const o = document.createElement('option');
+    o.value = t;
+    list.appendChild(o);
+  });
+}
+
+// The field stops at 40 characters (maxlength); the rule itself never cuts,
+// so a longer tag arriving in a backup is kept as written.
+function addTypedTag() {
+  const field = $('#r-tag-input');
+  const before = tagsDraft.length;
+  tagsDraft = LiftRecipeTags.normalize(tagsDraft.concat([field.value]));
+  field.value = '';
+  renderFormTags();
+  return tagsDraft.length !== before;
+}
+
+$('#r-tag-add').onclick = () => {
+  addTypedTag();
+  $('#r-tag-input').focus();
+};
+$('#r-tag-input').onkeydown = (event) => {
+  if (event.key === 'Enter') { event.preventDefault(); addTypedTag(); }
+};
+$('#r-tag-input').oninput = renderTagSuggestions;
+$('#r-tag-input').maxLength = LiftRecipeTags.EDITOR_MAX_LENGTH;
+
 const RECIPE_DETAIL_INPUTS = { saturatedFatG: '#r-sat', sugarG: '#r-sugar', sodiumMg: '#r-sodium' };
 
 /* A stored macro shown in the form as the recipe cards show it (trimNum, two
@@ -2823,6 +3039,9 @@ function openRecipeForm(id) {
   editingRecipeId = id;
   recipeImport = null;
   const r = id ? recipeById(id) : null;
+  tagsDraft = recipeTags(r);
+  $('#r-tag-input').value = '';
+  renderFormTags();
   $('#r-name').value = r ? r.name : '';
   $('#r-servings').value = r ? r.servings : 4;
   // Grams on the recipe, the coach's preferred unit on screen.
@@ -2960,15 +3179,21 @@ $('#r-save').onclick = () => {
     totalWeightGrams: recipeWeightGrams(),
   };
 
+  // Tags ride on the recipe, and only when it has some: an untagged recipe
+  // carries no key at all, so its stored and backed-up shape is what it was
+  // before tags. A tag typed but not yet added is added by Save.
+  const tags = tagsDraft.concat([$('#r-tag-input').value]);
+  const withTags = (r) => CoachRecipeTags.withTags(r, tags);
+
   if (editingRecipeId) {
-    recipes = recipes.map((r) => (r.id === editingRecipeId ? { ...r, ...body } : r));
+    recipes = recipes.map((r) => (r.id === editingRecipeId ? withTags({ ...r, ...body }) : r));
     save(COOK_KEY.recipes, recipes);
   } else if (recipeImport) {
     // The page address is the recipe's source, as a Safari share's is on the
     // iPhone. Never fetched, here or anywhere.
-    addLibraryRecipe({ ...body, ...recipeImport.source, importedAt: Date.now() });
+    addLibraryRecipe(withTags({ ...body, ...recipeImport.source, importedAt: Date.now() }));
   } else {
-    addLibraryRecipe(body);
+    addLibraryRecipe(withTags(body));
   }
 
   $('#recipe-form').classList.add('hidden');
@@ -3570,13 +3795,21 @@ function renderCookShopping() {
     + 'Items you add and notes stay on this device; share or print the list to pass them on.';
 
   const rows = shoppingRows(planClientId);
+  const grouped = shoppingByAisle();
+  $('#shop-by-aisle').checked = grouped;
   const list = $('#shop-list');
   list.innerHTML = '';
   if (!rows.length) {
     list.appendChild(cookEl('p', 'muted',
       'Nothing planned for this client, so there is nothing to buy yet.'));
   }
-  rows.forEach((row) => list.appendChild(shoppingRow(row)));
+  // Grouped, each aisle with a line gets its heading and its lines in the
+  // list's own order; an empty aisle shows nothing. Not grouped, the flat
+  // list it always was.
+  CoachShopping.sections(rows, grouped).forEach((section) => {
+    if (section.title) list.appendChild(cookEl('h3', 'aislehead', section.title));
+    section.rows.forEach((row) => list.appendChild(shoppingRow(row)));
+  });
 
   const anyTicked = rows.some((r) => r.checked);
   $('#shop-clear').disabled = !anyTicked;
@@ -3584,12 +3817,34 @@ function renderCookShopping() {
   $('#shop-print').disabled = !rows.length;
 }
 
-/* One client's lines as the screen shows them and the text prints them. */
+/* One client's lines as the screen shows them and the text prints them,
+ * each with its aisle (shopping.js decides it; parseIngredient reads an added
+ * line's item). */
 function shoppingRows(clientId) {
   const mine = plans.filter((p) => p.clientId === clientId);
   return CoachShopping.rows(buildShoppingList(mine, recipeById),
-    shoppingItems, shoppingNotes, shoppingTicks, clientId);
+    shoppingItems, shoppingNotes, shoppingTicks, clientId, parseIngredient);
 }
+
+/* "Group by aisle": on unless this device turned it off. A setting of this
+ * browser's, like the appearance, so it is not in a backup and every client's
+ * list follows it. */
+const SHOP_BY_AISLE_KEY = 'coach.shoppingByAisle';
+
+function shoppingByAisle() {
+  try {
+    return CoachShopping.groupingOn(localStorage.getItem(SHOP_BY_AISLE_KEY));
+  } catch (e) {
+    return true;
+  }
+}
+
+$('#shop-by-aisle').onchange = () => {
+  try {
+    localStorage.setItem(SHOP_BY_AISLE_KEY, $('#shop-by-aisle').checked ? 'true' : 'false');
+  } catch (e) { /* the switch still applies until the page closes */ }
+  renderCook();
+};
 
 /* A line: the tick, the name with its amounts and note under it, then Note
  * and, for a line the coach added, Remove. */
@@ -3703,11 +3958,11 @@ $('#shop-clear').onclick = () => {
 /* The list as text, in the order the screen shows it, notes and ticks
  * included. Neither is a send, and neither reaches the plan link. */
 $('#shop-share').onclick = () =>
-  shareText(CoachShopping.text(shoppingRows(planClientId)), $('#shop-share'));
+  shareText(CoachShopping.text(shoppingRows(planClientId), shoppingByAisle()), $('#shop-share'));
 $('#shop-print').onclick = () => {
   const client = clients.find((c) => c.id === planClientId);
   printText(`Shopping list${client ? ' - ' + client.name : ''}`,
-    CoachShopping.text(shoppingRows(planClientId)));
+    CoachShopping.text(shoppingRows(planClientId), shoppingByAisle()));
 };
 
 /* "Add ingredients to the list" on a recipe card: the recipe at the servings
