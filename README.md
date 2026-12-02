@@ -96,6 +96,35 @@ it in all six builds or in none. Nothing new is stored and the plan link is
 byte for byte what it was. Spec: LIFT superproject
 `docs/superpowers/specs/2026-11-30-plan-day-totals-design.md`.
 
+**By aisle.** The list is grouped under ten aisle headings (Produce, Meat &
+seafood, Dairy & eggs, Bakery, Frozen, Canned & jarred, Pantry, Spices, Drinks,
+Other) unless *Group by aisle* is switched off, a setting of this browser
+(`coach.shoppingByAisle`) and never in a backup. *Share* and *Print* follow the
+switch. The matcher and its keyword table are dugcanlift-kit's
+`cook/web/aisles.js`, copied byte for byte into `coach/cook/` with the kit's
+`cook-files.sha256`, and checked against the kit's 413 hand-written cases
+(`coach/fixtures/aisles-cases.json` + `.sha256`). A line is matched on its
+parsed item name only; a can or jar unit makes it Canned & jarred; a line
+nothing parsed is Other. An added line is read the way the kit's README says
+(the whole text, or the "Name, amounts" shape *Add ingredients* writes).
+Nothing about an aisle is stored, and grouping changes no tick, amount or note.
+"Other is fine, a wrong aisle is not."
+
+**Cook mode.** *Cook* on a recipe card shows it one step at a time in large
+type: *Back* and *Next* (or the arrow keys, or a sideways swipe), *Ingredients*
+with a servings stepper that scales the list (never the numbers in a step), and
+*Close* or Escape. The screen is kept on while it is open, with the Screen Wake
+Lock API (`screen-hold.js`, Coach web's one owner of it), and let go on close
+and when the page is hidden. The rules are the kit's `cook/web/cook-mode.js`.
+
+**Tags.** A recipe can carry tags ("dinner", "meal prep"): the editor's *Tags*
+field, and a chip row over the recipe list that filters it together with the
+search. The rules (trimmed, the case first typed, one tag ignoring case, the
+chips most used first) are the kit's `cook/web/tags.js`; `recipe-tags.js` is
+Coach's storage and restore. A recipe's `tags` is in the backup
+([BACKUP-FORMAT.md](coach/BACKUP-FORMAT.md)), unioned on restore, and never in
+a plan link.
+
 In the shopping list's text, unparsed text that only repeats the line's own
 name (trimmed, any case) is left out, and an added item follows the same rule:
 "1 tbsp olive oil" plus a bare "olive oil" reads "olive oil, 1 tbsp" on the
