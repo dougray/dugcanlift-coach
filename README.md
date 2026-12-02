@@ -101,7 +101,7 @@ seafood, Dairy & eggs, Bakery, Frozen, Canned & jarred, Pantry, Spices, Drinks,
 Other) unless *Group by aisle* is switched off, a setting of this browser
 (`coach.shoppingByAisle`) and never in a backup. *Share* and *Print* follow the
 switch. The matcher and its keyword table are dugcanlift-kit's
-`cook/web/aisles.js`, copied byte for byte into `coach/cook/` with the kit's
+`cook/web/aisles.js` (tag 1.21.0), copied byte for byte into `coach/cook/` with the kit's
 `cook-files.sha256`, and checked against the kit's 413 hand-written cases
 (`coach/fixtures/aisles-cases.json` + `.sha256`). A line is matched on its
 parsed item name only; a can or jar unit makes it Canned & jarred; a line
@@ -130,7 +130,7 @@ pictures from the device's picker (no camera button), reads them in this
 browser and puts the text in the *Paste a recipe* box, in the order picked,
 exactly as a paste would: the coach checks it, taps *Read it*, and saves. The
 reader is Tesseract.js 7.0.0 with the English data, vendored in `coach/ocr/`
-from dugcanlift-kit's `ocr/web/` (with `photo-text.js`, the kit's loader and
+from dugcanlift-kit's `ocr/web/` at tag 1.21.0 (with `photo-text.js`, the kit's loader and
 join rule), byte for byte and pinned by the kit's `ocr-files.sha256`; never a
 CDN and never npm. Nothing is fetched until a picture is picked, and then only
 from `/coach/ocr/`: the library, the worker, one of the three LSTM cores (the
@@ -248,7 +248,7 @@ a kitchen or a gym with no signal.
 | `coach/road-food.json` | 13 chains, 22 snacks | 55 KB | `dugcanlift-kit/data/road-food.json`, curated by hand |
 | `coach/recipes.json` | 622 recipes | 1.0 MB (200 KB gzipped) | `dugcanlift-kit/data/recipes.json`, exported from the kit's `recipes.db` |
 | `coach/bookmarklets.json` | 4 bookmarklets | 5 KB | `dugcanlift-kit/bookmarklet/bookmarklets.json`, built from `send-recipe.js` |
-| `coach/ocr/` | Tesseract.js 7.0.0, 3 cores, `eng` | 13.8 MB in the folder, ~6 MB on first use | `dugcanlift-kit/ocr/web/` (Apache-2.0); fetched only when a photo is picked |
+| `coach/ocr/` | Tesseract.js 7.0.0, 3 cores, `eng` | 13.8 MB in the folder, ~6 MB on first use | `dugcanlift-kit/ocr/web/`, tag 1.21.0 (Apache-2.0); fetched only when a photo is picked |
 
 `road-food.json` is a verbatim copy of `dugcanlift-kit/data/road-food.json`,
 the file LIFT bundles too — item ids are the contract road picks travel on, so
