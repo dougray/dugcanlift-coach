@@ -5049,6 +5049,55 @@ $('#rp-open').onclick = () => {
 };
 $('#rp-cancel').onclick = () => $('#rp-panel').classList.add('hidden');
 
+/* Import from a photo: up to four pictures, read on this device by the
+ * vendored Tesseract.js in ocr/ (the kit's LiftPhotoText), their text joined
+ * in the order they were picked and dropped into the paste box exactly as a
+ * paste would be. Nothing else changes: the coach checks the text, taps Read
+ * it, checks the split and saves. The pictures are held only while they are
+ * read -- never stored, never in a backup, never sent. The reader's files
+ * come from this site's own /coach/ocr/ and nowhere else, and only once a
+ * picture has been picked; after that the service worker keeps them. */
+LiftPhotoText.configure({ base: '/coach/ocr/' });
+const PHOTO_READING = 'Reading the photo…';
+const PHOTO_NOTHING = "Couldn't read any text in that photo. Try a clearer or closer one.";
+const PHOTO_CHECK = 'Check the numbers. A photo can misread them.';
+
+$('#rp-photo').onclick = () => $('#rp-photo-input').click();
+$('#rp-photo-input').onchange = async () => {
+  const input = $('#rp-photo-input');
+  const files = [...(input.files || [])].slice(0, LiftPhotoText.MAX_PICTURES);
+  // Reset now, so the same picture can be picked again; cancelling the
+  // picker fires no change and leaves the box as it was.
+  input.value = '';
+  if (!files.length) return;
+
+  closePanel($('#rc-panel'));
+  closePanel($('#bm-panel'));
+  $('#rp-panel').classList.remove('hidden');
+  $('#rp-panel').scrollIntoView({ block: 'nearest' });
+  const button = $('#rp-photo');
+  const go = $('#rp-go');
+  button.disabled = true;
+  go.disabled = true;
+  $('#rp-note').textContent = PHOTO_READING;
+  let text = '';
+  try {
+    text = await LiftPhotoText.read(files);
+  } catch (e) {
+    text = '';
+  } finally {
+    button.disabled = false;
+    go.disabled = false;
+  }
+  if (!text.trim()) {
+    $('#rp-note').textContent = PHOTO_NOTHING;
+    return;
+  }
+  $('#rp-text').value = text;
+  $('#rp-note').textContent = PHOTO_CHECK;
+  $('#rp-text').focus({ preventScroll: true });
+};
+
 $('#rp-go').onclick = () => {
   const parsed = parseCaption($('#rp-text').value);
 

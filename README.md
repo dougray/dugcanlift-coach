@@ -125,6 +125,21 @@ Coach's storage and restore. A recipe's `tags` is in the backup
 ([BACKUP-FORMAT.md](coach/BACKUP-FORMAT.md)), unioned on restore, and never in
 a plan link.
 
+**Import from a photo.** Cook → *Import from a photo* takes up to four
+pictures from the device's picker (no camera button), reads them in this
+browser and puts the text in the *Paste a recipe* box, in the order picked,
+exactly as a paste would: the coach checks it, taps *Read it*, and saves. The
+reader is Tesseract.js 7.0.0 with the English data, vendored in `coach/ocr/`
+from dugcanlift-kit's `ocr/web/` (with `photo-text.js`, the kit's loader and
+join rule), byte for byte and pinned by the kit's `ocr-files.sha256`; never a
+CDN and never npm. Nothing is fetched until a picture is picked, and then only
+from `/coach/ocr/`: the library, the worker, one of the three LSTM cores (the
+browser's best: relaxed SIMD, SIMD, or plain) and the data, about 6 MB, kept by
+the service worker in `coach-ocr-assets-c58b46a4` so a later read works
+offline. Only `photo-text.js` is in the install bundle. The picture is never
+stored, backed up or sent. `photo-import.test.mjs` pins the bytes, the
+same-origin paths and the five vendored scripts that alone may name a CDN.
+
 In the shopping list's text, unparsed text that only repeats the line's own
 name (trimmed, any case) is left out, and an added item follows the same rule:
 "1 tbsp olive oil" plus a bare "olive oil" reads "olive oil, 1 tbsp" on the
@@ -233,6 +248,7 @@ a kitchen or a gym with no signal.
 | `coach/road-food.json` | 13 chains, 22 snacks | 55 KB | `dugcanlift-kit/data/road-food.json`, curated by hand |
 | `coach/recipes.json` | 622 recipes | 1.0 MB (200 KB gzipped) | `dugcanlift-kit/data/recipes.json`, exported from the kit's `recipes.db` |
 | `coach/bookmarklets.json` | 4 bookmarklets | 5 KB | `dugcanlift-kit/bookmarklet/bookmarklets.json`, built from `send-recipe.js` |
+| `coach/ocr/` | Tesseract.js 7.0.0, 3 cores, `eng` | 13.8 MB in the folder, ~6 MB on first use | `dugcanlift-kit/ocr/web/` (Apache-2.0); fetched only when a photo is picked |
 
 `road-food.json` is a verbatim copy of `dugcanlift-kit/data/road-food.json`,
 the file LIFT bundles too — item ids are the contract road picks travel on, so

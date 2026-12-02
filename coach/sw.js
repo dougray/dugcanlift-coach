@@ -14,6 +14,19 @@ const CACHE = 'coach-v52';
 // with the engine, and map.test.mjs says when you forgot.
 const MAP_ASSETS = 'coach-map-assets-45a9b07a';
 
+// Import from a photo reads pictures with Tesseract.js 7, vendored in ocr/:
+// the library, its worker, three WebAssembly cores (Tesseract.js picks the
+// one the browser can run and fetches only that) and the English data, about
+// 6 MB on first use. None of it is in the install bundle -- most coaches
+// never import a photo and should not pay for a reader they never use -- and
+// none of it is fetched until a picture is picked. Then each file is kept
+// here, in a cache of its own so a shell bump does not drop it. The name
+// carries the first 8 hex digits of the SIMD core's sha256
+// (ocr/ocr-files.sha256), so a new reader starts a fresh cache and the old
+// one is pruned. photo-text.js, the small script that loads the rest, is in
+// SHELL. photo-import.test.mjs says when this is out of step with the files.
+const OCR_ASSETS = 'coach-ocr-assets-c58b46a4';
+
 const SHELL = [
   '/coach/',
   '/coach/index.html',
@@ -46,6 +59,9 @@ const SHELL = [
   '/coach/cook/tags.js',
   '/coach/recipe-tags.js',
   '/coach/screen-hold.js',
+  // Only the script that loads the photo reader. The reader itself is
+  // fetched on first use and kept in OCR_ASSETS.
+  '/coach/ocr/photo-text.js',
   // The street map's own script, css, styles and license text are small, so
   // they install with the shell. MapLibre itself (1 MB, 276 KB on the wire) and
   // the glyph ranges are not here: they are fetched the first time a map is
@@ -86,6 +102,7 @@ function cachesToDelete(keys, current) {
     if (!k.startsWith('coach-') || k === current) return false;
     if (k === 'coach-map-tiles') return false;
     if (k.startsWith('coach-map-assets-')) return k !== MAP_ASSETS;
+    if (k.startsWith('coach-ocr-assets-')) return k !== OCR_ASSETS;
     return !k.startsWith('coach-map-');
   });
 }
@@ -146,6 +163,31 @@ self.addEventListener('fetch', (event) => {
     }
     event.respondWith(
       caches.open(MAP_ASSETS).then((cache) => cache.match(event.request).then((hit) => {
+        if (hit) return hit;
+        return fetch(event.request).then((response) => {
+          if (response.ok) cache.put(event.request, response.clone());
+          return response;
+        }).catch(missing);
+      })).catch(missing)
+    );
+    return;
+  }
+
+  // The photo reader's files, the same way: photo-text.js from the shell,
+  // the rest cache-first in OCR_ASSETS, kept the first time a picture is
+  // read. Offline before that, a miss is a 404 for that file, so the reader
+  // fails and the page says it could not read the photo, rather than
+  // Tesseract being handed the app's page as a WebAssembly core.
+  if (url.pathname.startsWith('/coach/ocr/')) {
+    const missing = () => new Response('', { status: 404 });
+    if (SHELL.includes(url.pathname)) {
+      event.respondWith(
+        caches.match(event.request).then((hit) => hit || fetch(event.request).catch(missing))
+      );
+      return;
+    }
+    event.respondWith(
+      caches.open(OCR_ASSETS).then((cache) => cache.match(event.request).then((hit) => {
         if (hit) return hit;
         return fetch(event.request).then((response) => {
           if (response.ok) cache.put(event.request, response.clone());

@@ -16,3 +16,15 @@ licenses; the Apache License does not cover them:
   contributors, BSD 3-Clause. The license text is coach/map/LICENSE-maplibre.txt.
 - Street-name glyphs (coach/map/fonts/): Noto Sans, (c) 2022 The Noto Project
   Authors, SIL Open Font License 1.1. The license text is coach/map/fonts/OFL.txt.
+
+Import from a photo (coach/ocr/) reads pictures on the device with a vendored
+reader, fetched from this site only when a picture is picked. Each part
+carries its own license; the Apache License of this project does not cover
+them:
+
+- Tesseract.js 7.0.0 and tesseract.js-core 7.0.0 (coach/ocr/tesseract.min.js,
+  worker.min.js, tesseract-core-*.wasm.js): Apache License 2.0. The license
+  text is coach/ocr/LICENSE-tesseract.txt; the bundled third-party notices are
+  coach/ocr/tesseract.min.js.LICENSE.txt and worker.min.js.LICENSE.txt.
+- English data, tessdata_fast 4.1.0 (coach/ocr/eng.traineddata.gz): Apache
+  License 2.0. The license text is coach/ocr/LICENSE-tessdata.txt.
