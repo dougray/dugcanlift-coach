@@ -89,6 +89,8 @@ test('the words are the spec\'s', () => {
   assert.match(html, /<p class="cm-step">This recipe has no steps yet\.<\/p>/);
   assert.equal(M.NO_STEPS, 'This recipe has no steps yet.');
   assert.match(html, /<button class="wide" id="cm-edit">Edit<\/button>/);
+  // "Done" closes Cook mode (approved 2026-12-02).
+  assert.match(html, /<button class="ghost" id="cm-close">Done<\/button>/);
   assert.match(cook, /LiftCookMode\.stepLabel\(state\)/, '"Step n of m" is the kit\'s');
   // The servings line is the app's existing label, no new string.
   assert.match(cook, /servingsLabel\(state\.servings\)/);

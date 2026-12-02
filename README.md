@@ -113,7 +113,7 @@ Nothing about an aisle is stored, and grouping changes no tick, amount or note.
 **Cook mode.** *Cook* on a recipe card shows it one step at a time in large
 type: *Back* and *Next* (or the arrow keys, or a sideways swipe), *Ingredients*
 with a servings stepper that scales the list (never the numbers in a step), and
-*Close* or Escape. The screen is kept on while it is open, with the Screen Wake
+*Done* or Escape. The screen is kept on while it is open, with the Screen Wake
 Lock API (`screen-hold.js`, Coach web's one owner of it), and let go on close
 and when the page is hidden. The rules are the kit's `cook/web/cook-mode.js`.
 
