@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'coach-v52';
+const CACHE = 'coach-v53';
 
 // The street map's engine (MapLibre, 1 MB) and its glyph ranges are not in
 // the install bundle: they are fetched the first time a map is shown and kept
@@ -52,11 +52,19 @@ const SHELL = [
   '/coach/dough.js',
   '/coach/shopping.js',
   '/coach/plan-day-totals.js',
-  // The kit's Cook rules (aisles, Cook mode, tags), Coach's side of tags,
-  // and Cook mode's screen hold.
+  // Cook week tools: moving a meal, Duplicate, Add all to the list, and
+  // Coach's side of Fill this week.
+  '/coach/plan-move.js',
+  '/coach/duplicate.js',
+  '/coach/add-all.js',
+  '/coach/fill-week-plan.js',
+  // The kit's Cook rules (aisles, Cook mode, tags, Fill my week, copy
+  // names), Coach's side of tags, and Cook mode's screen hold.
   '/coach/cook/aisles.js',
   '/coach/cook/cook-mode.js',
   '/coach/cook/tags.js',
+  '/coach/cook/fill-week.js',
+  '/coach/cook/copy-name.js',
   '/coach/recipe-tags.js',
   '/coach/screen-hold.js',
   // Only the script that loads the photo reader. The reader itself is

@@ -2670,6 +2670,9 @@ function setCookSection(v) {
   if (v !== cookSection) {
     $('#recipe-search').value = '';
     recipeTagChip = null;
+    // A move or a review belongs to the plan it was opened on.
+    $('#move-panel').classList.add('hidden');
+    closeFill();
   }
   cookSection = v;
 }
@@ -2708,6 +2711,7 @@ function renderCookRecipes() {
   const list = $('#recipe-list');
   list.innerHTML = '';
   $('#recipe-search-wrap').classList.toggle('hidden', !recipes.length);
+  $('#recipe-add-all-wrap').classList.add('hidden');
 
   if (!recipes.length) {
     list.appendChild(cookEl('p', 'muted',
@@ -2729,13 +2733,24 @@ function renderCookRecipes() {
 
   const query = $('#recipe-search').value;
   const shown = CoachRecipeTags.shown(recipes, recipeTagChip,
-    (r) => CoachDough.recipeMatches(r, query));
+    (r) => CoachDough.recipeMatches(r, query))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  // A tag is a collection: with a tag chip selected, the recipes shown (the
+  // chip and the search both apply) can go onto one client's list at once.
+  $('#recipe-add-all-wrap').classList.toggle('hidden', recipeTagChip == null);
+  const addAll = CoachAddAll.availability(clients);
+  $('#recipe-add-all').disabled = !addAll.enabled || !shown.length;
+  $('#recipe-add-all-note').textContent = addAll.line || '';
+  $('#recipe-add-all-note').classList.toggle('hidden', !addAll.line);
+  $('#recipe-add-all').onclick = () => openAddAll(recipeTagChip, shown, $('#recipe-add-all'));
+
   if (!shown.length) {
     list.appendChild(cookEl('p', 'muted', `No recipe matches "${query.trim()}".`));
     return;
   }
 
-  shown.sort((a, b) => a.name.localeCompare(b.name)).forEach((r) => {
+  shown.forEach((r) => {
     const card = cookEl('div', 'card');
     card.appendChild(cookEl('strong', null, r.name));
     card.appendChild(cookEl('p', 'muted', servingsLabel(r.servings)));
@@ -2773,6 +2788,15 @@ function renderCookRecipes() {
       openRecipeForm(r.id);
     };
     card.appendChild(edit);
+
+    // A variation: a copy saved at once and opened in the editor.
+    const dup = cookEl('button', 'chip', 'Duplicate');
+    dup.setAttribute('aria-label', `Duplicate ${r.name}`);
+    dup.onclick = (event) => {
+      event.stopPropagation();
+      duplicateRecipe(r.id);
+    };
+    card.appendChild(dup);
 
     const send = cookEl('button', 'chip', 'Send');
     send.onclick = (event) => {
@@ -3211,6 +3235,21 @@ function addLibraryRecipe(body) {
   return recipe;
 }
 
+/* Duplicate on a recipe card: a new recipe with the kit's copy name and
+ * everything else the original stores (duplicate.js), saved at once and
+ * opened in the editor, as New recipe is. Cancel there keeps the copy; Delete
+ * removes it. Planned meals, shopping lines and sent plans name the original
+ * by id and stay with it. */
+function duplicateRecipe(id) {
+  const original = recipeById(id);
+  if (!original) return;
+  const copy = CoachDuplicate.recipe(original, recipes, cookUid, Date.now());
+  recipes.push(copy);
+  save(COOK_KEY.recipes, recipes);
+  renderCookRecipes();
+  openRecipeForm(copy.id);
+}
+
 /* ---------------- COOK: Dough ----------------
  *
  * A calculator over dough.js. Its state is in memory only, starting from
@@ -3379,6 +3418,8 @@ function renderCookPlan() {
       'No clients yet. A plan is addressed to one person, so add a client first.';
     $('#plan-days').innerHTML = '';
     $('#plan-send-card').classList.add('hidden');
+    $('#fill-wrap').classList.add('hidden');
+    closeFill();
     return;
   }
 
@@ -3393,7 +3434,23 @@ function renderCookPlan() {
     planClientId = clients[0].id;
   }
   select.value = planClientId;
-  select.onchange = () => { planClientId = select.value; renderCook(); };
+  select.onchange = () => {
+    planClientId = select.value;
+    // A review is for one client's week and goal.
+    closeFill();
+    $('#move-panel').classList.add('hidden');
+    renderCook();
+  };
+  const planClient = clients.find((c) => c.id === planClientId);
+
+  // Fill this week aims at this client's own goal. Shown whenever the plan
+  // is; off, with one line saying why, with no goal or no recipe with macros.
+  const fill = CoachFillWeek.availability(planClient, recipes);
+  $('#fill-wrap').classList.toggle('hidden', !fill.shown);
+  $('#fill-open').disabled = !fill.enabled;
+  $('#fill-why').textContent = fill.line || '';
+  $('#fill-why').classList.toggle('hidden', !fill.line);
+  if (!fill.enabled) closeFill();
 
   // Road picks travel in the same link, so a coach who has only marked those
   // still has something to send.
@@ -3413,7 +3470,6 @@ function renderCookPlan() {
   // The day's totals read against the selected client's own goal, from each
   // recipe's current figures -- what the plan link sends. Two lines or none;
   // the rule and every string are plan-day-totals.js's.
-  const planClient = clients.find((c) => c.id === planClientId);
   cookWeek().forEach((day) => {
     const card = cookEl('div', 'card');
     card.appendChild(cookEl('strong', null, dayLabel(day)));
@@ -3439,6 +3495,27 @@ function renderCookPlan() {
       const row = cookEl('div', 'row planrow');
       row.appendChild(cookEl('span', 'muted', meal.charAt(0) + meal.slice(1).toLowerCase()));
 
+      // Every slot takes a dragged meal, beside whatever is there. Only a
+      // drag carrying a planned meal's id is accepted, and the slot under it
+      // is outlined. Move on each meal does the same without a drag.
+      const carriesMeal = (event) =>
+        Array.from((event.dataTransfer && event.dataTransfer.types) || []).includes(CoachPlanMove.DRAG_TYPE);
+      row.ondragover = (event) => {
+        if (!carriesMeal(event)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        row.classList.add('droptarget');
+      };
+      row.ondragleave = (event) => {
+        if (!row.contains(event.relatedTarget)) row.classList.remove('droptarget');
+      };
+      row.ondrop = (event) => {
+        if (!carriesMeal(event)) return;
+        event.preventDefault();
+        row.classList.remove('droptarget');
+        moveMeal(event.dataTransfer.getData(CoachPlanMove.DRAG_TYPE), day, meal);
+      };
+
       if (!forSlot.length) {
         const add = cookEl('button', 'chip', 'Add');
         add.onclick = () => addPlannedMeal(day, meal);
@@ -3450,6 +3527,20 @@ function renderCookPlan() {
           const line = cookEl('div', 'planmeal');
           line.appendChild(cookEl('span', null,
             `${p.recipeName} · ${servingsLabel(p.servings)}`));
+          // The drag carries the meal's id and nothing else, under a type
+          // only this page reads.
+          line.draggable = true;
+          line.ondragstart = (event) => {
+            event.dataTransfer.setData(CoachPlanMove.DRAG_TYPE, p.id);
+            event.dataTransfer.effectAllowed = 'move';
+          };
+          line.ondragend = () => document.querySelectorAll('.droptarget')
+            .forEach((n) => n.classList.remove('droptarget'));
+          const mv = cookEl('button', 'chip', 'Move');
+          mv.setAttribute('aria-label', CoachPlanMove.moveName(p.recipeName));
+          mv.dataset.moveId = p.id;
+          mv.onclick = () => openMovePanel(p);
+          line.appendChild(mv);
           const rm = cookEl('button', 'chip', 'Remove');
           rm.onclick = () => {
             plans = plans.filter((x) => x.id !== p.id);
@@ -3474,10 +3565,29 @@ function renderCookPlan() {
  * page, where the servings you pick are reflected in the calories on every
  * row before you commit to one. */
 function addPlannedMeal(day, meal) {
+  openRecipePicker(day, meal, 1, (r, servings) => {
+    plans.push({
+      id: cookUid(),
+      clientId: planClientId,
+      recipeId: r.id,
+      recipeName: r.name,
+      date: day,
+      meal,
+      servings,
+    });
+    save(COOK_KEY.plans, plans);
+    renderCook();
+  });
+}
+
+/* The plan's recipe picker for one day and meal. What it returns -- a recipe
+ * and the servings typed -- goes to `onPick`: Add books it, and Fill's Change
+ * puts it in place of a suggestion. */
+function openRecipePicker(day, meal, startServings, onPick) {
   const panel = $('#picker');
   $('#picker-title').textContent =
     `${dayLabel(day)} · ${meal.charAt(0) + meal.slice(1).toLowerCase()}`;
-  $('#picker-servings').value = '1';
+  $('#picker-servings').value = String(startServings);
   openPanel(panel, $('#picker-title'));
 
   const draw = () => {
@@ -3491,19 +3601,9 @@ function addPlannedMeal(day, meal) {
         ? `${r.name} — ${Math.round(n.calories * servings)} kcal`
         : r.name;
       row.onclick = () => {
-        plans.push({
-          id: cookUid(),
-          clientId: planClientId,
-          recipeId: r.id,
-          recipeName: r.name,
-          date: day,
-          meal,
-          servings,
-        });
-        save(COOK_KEY.plans, plans);
         panel.classList.add('hidden');
         panelOpener.delete(panel);
-        renderCook();
+        onPick(r, servings);
       };
       list.appendChild(row);
     });
@@ -3514,6 +3614,277 @@ function addPlannedMeal(day, meal) {
 }
 
 $('#picker-cancel').onclick = () => closePanel($('#picker'));
+
+/* ---------------- COOK: moving a planned meal ----------------
+ *
+ * Move on each meal, or a drag onto any meal of any shown day. Only the day
+ * and meal change (plan-move.js); the plan link and the day's totals rebuild
+ * from the moved meal as from any edit. A screen reader hears where it went. */
+
+/* Says `text` once in the plan's polite live region. Emptied first, so the
+ * same sentence twice is still said twice. */
+function say(text) {
+  const status = $('#plan-status');
+  status.textContent = '';
+  setTimeout(() => { status.textContent = text; }, 60);
+}
+
+function moveMeal(id, day, meal) {
+  const result = CoachPlanMove.move(plans, id, planClientId, day, meal);
+  if (!result.moved) return false;
+  plans = result.plans;
+  save(COOK_KEY.plans, plans);
+  renderCook();
+  say(CoachPlanMove.movedMessage(result.moved.recipeName, dayLabel(day), meal));
+  return true;
+}
+
+/* The way to move a meal that needs no drag: the plan's shown days and the
+ * four meals, starting where the meal is, Move off until one changes. */
+function openMovePanel(p) {
+  const panel = $('#move-panel');
+  $('#move-title').textContent = CoachPlanMove.title(p.recipeName);
+  const day = $('#move-day');
+  const meal = $('#move-meal');
+  day.innerHTML = '';
+  cookWeek().forEach((d) => {
+    const o = document.createElement('option');
+    o.value = d;
+    o.textContent = dayLabel(d);
+    day.appendChild(o);
+  });
+  meal.innerHTML = '';
+  CoachPlanMove.mealChoices().forEach((m) => {
+    const o = document.createElement('option');
+    o.value = m.value;
+    o.textContent = m.label;
+    meal.appendChild(o);
+  });
+  day.value = p.date;
+  meal.value = p.meal;
+  const go = $('#move-go');
+  const sync = () => { go.disabled = !CoachPlanMove.canMove(p, day.value, meal.value); };
+  day.onchange = sync;
+  meal.onchange = sync;
+  sync();
+  go.onclick = () => {
+    if (!CoachPlanMove.canMove(p, day.value, meal.value)) return;
+    closePanel(panel);
+    if (moveMeal(p.id, day.value, meal.value)) {
+      // Back to the meal, now in its new place.
+      const again = document.querySelector(`[data-move-id="${p.id}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }
+  };
+  openPanel(panel, $('#move-title'));
+}
+
+$('#move-cancel').onclick = () => closePanel($('#move-panel'));
+
+/* ---------------- COOK: Fill this week ----------------
+ *
+ * Picks from the coach's recipes toward the plan client's own goal, one
+ * greedy pass (the kit's cook/fill-week.js), then a review where every
+ * suggestion can be re-served, changed or removed. Nothing is booked until
+ * "Add N meals to the plan"; Back and Cancel book nothing, and nothing is
+ * sent. The meals to fill are remembered in this browser, not per client and
+ * not in a backup. fill-week-plan.js holds the rules and every string. */
+
+let fillSlots = (() => {
+  try { return CoachFillWeek.readSlots(localStorage.getItem(CoachFillWeek.STORAGE_KEY)); } catch (e) {
+    return CoachFillWeek.readSlots(null);
+  }
+})();
+let fillChip = null;     // the Recipes chip: null is All, never remembered
+let fillReview = null;   // the review, or null while the settings show
+let fillSummary = [];
+
+const fillMealFigures = (p) => CoachPlanDayTotals.mealFigures(p, recipeById);
+
+function storeFillSlots() {
+  try { localStorage.setItem(CoachFillWeek.STORAGE_KEY, CoachFillWeek.writeSlots(fillSlots)); } catch (e) {
+    // Private browsing: the choice holds for this visit.
+  }
+}
+
+function closeFill() {
+  fillReview = null;
+  fillSummary = [];
+  const panel = $('#fill-panel');
+  if (!panel.classList.contains('hidden')) closePanel(panel);
+}
+
+function openFill() {
+  fillChip = null;
+  fillReview = null;
+  fillSummary = [];
+  renderFill();
+  openPanel($('#fill-panel'), $('#fill-title'));
+}
+
+function renderFill() {
+  const client = clients.find((c) => c.id === planClientId);
+  if (!client) return;
+  $('#fill-settings').classList.toggle('hidden', !!fillReview);
+  $('#fill-review').classList.toggle('hidden', !fillReview);
+  if (fillReview) { renderFillReview(client); return; }
+
+  $('#fill-intro').textContent = CoachFillWeek.intro(client);
+  const slots = $('#fill-slots');
+  slots.innerHTML = '';
+  LiftFillWeek.MEAL_WORDS.forEach((word) => {
+    const label = cookEl('label', 'fillslot');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = fillSlots.includes(word);
+    box.onchange = () => {
+      fillSlots = CoachFillWeek.toggleSlot(fillSlots, word);
+      storeFillSlots();
+      $('#fill-suggest').disabled = !fillSlots.length;
+    };
+    label.appendChild(box);
+    label.appendChild(document.createTextNode(CoachFillWeek.slotLabel(word)));
+    slots.appendChild(label);
+  });
+
+  // The list's own chips, All first; shown only when any recipe has a tag.
+  const chips = CoachRecipeTags.chips(recipes);
+  fillChip = LiftRecipeTags.selection(fillChip, chips);
+  $('#fill-chips-wrap').classList.toggle('hidden', !chips.length);
+  chipRow($('#fill-chips'),
+    [{ label: 'All', v: null }].concat(chips.map((t) => ({ label: t, v: t }))),
+    (i) => i.v === fillChip,
+    (i) => { fillChip = i.v; renderFill(); });
+
+  const rules = $('#fill-rules');
+  rules.innerHTML = '';
+  CoachFillWeek.RULES.forEach((line, i) => {
+    if (i) rules.appendChild(document.createElement('br'));
+    rules.appendChild(document.createTextNode(line));
+  });
+  $('#fill-suggest').disabled = !fillSlots.length;
+}
+
+function renderFillReview(client) {
+  const summary = $('#fill-summary');
+  summary.innerHTML = '';
+  fillSummary.forEach((line) => summary.appendChild(cookEl('p', null, line)));
+
+  const wrap = $('#fill-days');
+  wrap.innerHTML = '';
+  fillReview.days.forEach((day) => {
+    const block = cookEl('div', 'fillday');
+    block.appendChild(cookEl('strong', null, dayLabel(day)));
+    // The day's lines as they would read with what is left added: the same
+    // rule and figures as the plan's own day totals.
+    const lines = CoachFillWeek.dayLines(fillReview, day,
+      { client, plans, mealFigures: fillMealFigures });
+    if (lines.length) {
+      const totals = cookEl('div', 'plantotals');
+      lines.forEach((text) => totals.appendChild(cookEl('p', 'muted', text)));
+      block.appendChild(totals);
+    }
+    CoachFillWeek.dayRows(fillReview, day, { clientId: client.id, plans }).forEach((slotRow) => {
+      const row = cookEl('div', 'row planrow');
+      row.appendChild(cookEl('span', 'muted', CoachFillWeek.slotLabel(slotRow.slot)));
+      const meals = cookEl('div', 'fillmeals');
+      slotRow.planned.forEach((name) =>
+        meals.appendChild(cookEl('p', 'muted', CoachFillWeek.alreadyPlanned(name))));
+      slotRow.suggestions.forEach((s) => meals.appendChild(fillSuggestionLine(day, s)));
+      row.appendChild(meals);
+      block.appendChild(row);
+    });
+    wrap.appendChild(block);
+  });
+
+  const left = CoachFillWeek.count(fillReview);
+  const add = $('#fill-add');
+  add.textContent = CoachFillWeek.addLabel(left);
+  add.classList.toggle('hidden', left === 0);
+}
+
+/* One suggestion: its recipe, a servings menu, Change and Remove. */
+function fillSuggestionLine(day, s) {
+  const recipe = recipeById(s.recipeId);
+  const name = recipe ? recipe.name : '';
+  const line = cookEl('div', 'planmeal');
+  line.appendChild(cookEl('span', null, name));
+
+  const menu = document.createElement('select');
+  menu.className = 'fillservings';
+  menu.setAttribute('aria-label', CoachFillWeek.servingsName(name));
+  CoachFillWeek.servingOptions(s.servings).forEach((v) => {
+    const o = document.createElement('option');
+    o.value = String(v);
+    o.textContent = servingsLabel(v);
+    menu.appendChild(o);
+  });
+  menu.value = String(s.servings);
+  menu.onchange = () => {
+    fillReview = CoachFillWeek.setServings(fillReview, s.key, parseFloat(menu.value));
+    renderFill();
+    const again = document.querySelector(`[data-fill-servings="${s.key}"]`);
+    if (again) again.focus({ preventScroll: true });
+  };
+  menu.dataset.fillServings = s.key;
+  line.appendChild(menu);
+
+  const change = cookEl('button', 'chip', 'Change');
+  change.setAttribute('aria-label', CoachFillWeek.changeName(dayLabel(day), s.slot));
+  change.dataset.fillChange = s.key;
+  change.onclick = () => openRecipePicker(day, s.slot.toUpperCase(), s.servings, (r, servings) => {
+    fillReview = CoachFillWeek.replace(fillReview, s.key, r.id, servings);
+    renderFill();
+    const again = document.querySelector(`[data-fill-change="${s.key}"]`);
+    if (again) { again.scrollIntoView({ block: 'nearest' }); again.focus({ preventScroll: true }); }
+  });
+  line.appendChild(change);
+
+  const rm = cookEl('button', 'chip', 'Remove');
+  rm.setAttribute('aria-label', CoachFillWeek.removeName(name));
+  rm.onclick = () => {
+    fillReview = CoachFillWeek.remove(fillReview, s.key);
+    renderFill();
+    $('#fill-title').focus({ preventScroll: true });
+  };
+  line.appendChild(rm);
+  return line;
+}
+
+$('#fill-open').onclick = () => openFill();
+
+$('#fill-suggest').onclick = () => {
+  const client = clients.find((c) => c.id === planClientId);
+  if (!client || !fillSlots.length) return;
+  const result = LiftFillWeek.suggest(CoachFillWeek.request({
+    today: todayKey(), days: cookWeek(), slots: fillSlots, client, recipes, plans,
+    chip: fillChip, mealFigures: fillMealFigures,
+  }));
+  fillSummary = LiftFillWeek.summary(result);
+  fillReview = CoachFillWeek.start(result);
+  renderFill();
+  $('#fill-title').focus({ preventScroll: true });
+};
+
+/* The one place Fill books anything: every suggestion left, as ordinary
+ * meals for the plan client, in one save. */
+$('#fill-add').onclick = () => {
+  if (!fillReview || !CoachFillWeek.count(fillReview)) return;
+  plans = CoachFillWeek.book(plans, fillReview, planClientId, recipeById, cookUid);
+  save(COOK_KEY.plans, plans);
+  closeFill();
+  renderCook();
+};
+
+// Back drops the suggestions; Suggest runs again from the plan as it is.
+$('#fill-back').onclick = () => {
+  fillReview = null;
+  fillSummary = [];
+  renderFill();
+  $('#fill-title').focus({ preventScroll: true });
+};
+$('#fill-cancel').onclick = () => closeFill();
+$('#fill-cancel-settings').onclick = () => closeFill();
 
 /* Mail clients wrap and corrupt very long links. The same 16k ceiling the
  * outbound log format works to applies here. */
@@ -4017,6 +4388,78 @@ function openAddIngredients(recipe, opener) {
 
 $('#shop-add-cancel').onclick = () => closePanel($('#shop-add-one'));
 
+/* "Add all to the list", under a selected tag chip: the recipes the list shows
+ * (the chip and the search both apply), each at the servings the coach picks,
+ * in one aggregate -- the one the plan's list and "Add ingredients" use -- as
+ * added items. Like "Add ingredients" it goes to the client Cook is planning
+ * for; with none chosen yet, the panel asks which. add-all.js has the rules. */
+function openAddAll(tag, shown, opener) {
+  const panel = $('#add-all-panel');
+  $('#add-all-heading').textContent = CoachAddAll.heading(tag, shown.length);
+  const servings = {};
+  const list = $('#add-all-list');
+  list.innerHTML = '';
+  shown.forEach((r) => {
+    servings[r.id] = CoachAddAll.startServings(r);
+    const row = cookEl('div', 'row addallrow');
+    row.appendChild(cookEl('span', null, r.name));
+    if ((r.ingredients || []).length) {
+      // The control "Add ingredients to the list" has: by 0.5, from the
+      // recipe's own servings, never below 0.5.
+      const field = document.createElement('input');
+      field.type = 'number';
+      field.inputMode = 'decimal';
+      field.step = String(CoachAddAll.STEP);
+      field.min = String(CoachAddAll.MIN);
+      field.value = String(servings[r.id]);
+      field.setAttribute('aria-label', `Servings of ${r.name}`);
+      field.onchange = () => {
+        servings[r.id] = CoachAddAll.clamp(parseFloat(field.value));
+        field.value = String(servings[r.id]);
+      };
+      row.appendChild(field);
+      row.appendChild(cookEl('span', 'muted', 'servings'));
+    } else {
+      row.appendChild(cookEl('span', 'muted', CoachAddAll.NO_INGREDIENTS));
+    }
+    list.appendChild(row);
+  });
+
+  const chosen = planClientId && clients.find((c) => c.id === planClientId);
+  const select = $('#add-all-client');
+  select.innerHTML = '';
+  clients.forEach((c) => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    select.appendChild(o);
+  });
+  $('#add-all-client-wrap').classList.toggle('hidden', !!chosen);
+  $('#add-all-for').textContent = chosen ? `Adds to ${chosen.name}'s shopping list.` : '';
+  $('#add-all-for').classList.toggle('hidden', !chosen);
+  $('#add-all-go').disabled = !clients.length;
+  $('#add-all-go').onclick = () => {
+    const clientId = chosen ? chosen.id : select.value;
+    if (!clientId) return;
+    const after = CoachAddAll.add(shoppingItems, shown, servings, clientId, Date.now(), newId,
+      aggregateShopping);
+    shoppingItems = after.items;
+    saveShopping();
+    planClientId = clientId;
+    closePanel(panel);
+    // Said on the button that asked, as "Add ingredients" says it.
+    if (opener && opener.isConnected) {
+      const label = opener.textContent;
+      const message = CoachShopping.addedMessage(after.added);
+      opener.textContent = message;
+      setTimeout(() => { opener.textContent = label; }, 2000);
+    }
+  };
+  openPanel(panel, $('#add-all-title'));
+}
+
+$('#add-all-cancel').onclick = () => closePanel($('#add-all-panel'));
+
 /* ---------------- TRAIN ----------------
  *
  * The other half of the trainer's job. A coach writes workout templates,
@@ -4150,6 +4593,11 @@ function renderWorkoutList() {
     edit.onclick = () => openWorkoutForm(workout.id);
     card.appendChild(edit);
 
+    const dup = cookEl('button', 'chip', 'Duplicate');
+    dup.setAttribute('aria-label', `Duplicate ${workout.name}`);
+    dup.onclick = () => duplicateWorkout(workout.id);
+    card.appendChild(dup);
+
     const send = cookEl('button', 'chip', 'Send');
     send.onclick = () => openSendPanel(
       workout.name,
@@ -4176,6 +4624,20 @@ function openWorkoutForm(id) {
   $('#train-workouts').classList.add('hidden');
   renderWorkoutEditor();
   $('#workout-form').scrollIntoView({ block: 'nearest' });
+}
+
+/* Duplicate on a workout card: a new workout with the kit's copy name, every
+ * exercise and set, each side, named sides, supersets and circuits, and drop
+ * and rest-pause sets (all fields of the workout, so they come with it;
+ * duplicate.js), saved at once and opened in the editor, as New workout is.
+ * Its scheduled days stay with the original. */
+function duplicateWorkout(id) {
+  const original = workoutById(id);
+  if (!original) return;
+  const copy = CoachDuplicate.workout(original, workouts, newId);
+  workouts.push(copy);
+  save(TRAIN_KEY.workouts, workouts);
+  openWorkoutForm(copy.id);
 }
 
 function closeWorkoutForm() {
