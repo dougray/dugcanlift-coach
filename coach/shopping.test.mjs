@@ -13,8 +13,8 @@ import { readFileSync } from 'node:fs';
 // aisle rules for each row's aisle (aisles.test.mjs).
 const win = {};
 const load = (file) => new Function('window', readFileSync(`coach/${file}`, 'utf8')).call(win, win);
-['cook/aisles.js', 'sides.js', 'prescriptions.js', 'nutrients.js', 'recipe-nutrition.js', 'road-picks.js',
-  'client-removal.js', 'dough.js', 'shopping.js'].forEach(load);
+['cook/aisles.js', 'sides.js', 'effort.js', 'prescriptions.js', 'nutrients.js', 'recipe-nutrition.js',
+  'road-picks.js', 'client-removal.js', 'dough.js', 'shopping.js'].forEach(load);
 const S = win.CoachShopping;
 
 

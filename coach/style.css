@@ -414,6 +414,9 @@ table.grid tr.side-sub td { padding-top: 0; text-align: left; }
  * width rather than into the label. */
 .statline span:last-child { text-align: right; }
 
+/* A tape reading: plain text, never colored (tape.js). */
+.tapeline { margin: 6px 0; }
+
 /* Saturated fat, sugar and sodium: a quiet heading per block, no bars. */
 .nutrient-heading {
   margin: 14px 0 0;
@@ -885,6 +888,26 @@ canvas.route {
 }
 
 .roadpicktext { flex: 1; }
+
+/* A setting that is on or off: the whole row is the label. */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 4px;
+  font-size: 17px;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text);
+  text-transform: none;
+}
+.toggle input[type=checkbox] {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
 .roadpicktext .muted { font-size: 14px; }
 
 /* The shopping list. A line is its tick and text, as a road pick is, with
