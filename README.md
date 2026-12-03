@@ -125,6 +125,40 @@ Coach's storage and restore. A recipe's `tags` is in the backup
 ([BACKUP-FORMAT.md](coach/BACKUP-FORMAT.md)), unioned on restore, and never in
 a plan link.
 
+**Cook week tools.** Four small tools, the same in all six Cook builds (spec:
+LIFT superproject
+`docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md`).
+None of them changes the plan link, the backup or the format documents: a
+moved, filled or duplicated thing is an ordinary one.
+
+- *Fill this week* on Cook → *Plan* picks from the coach's recipes toward the
+  plan client's **own** goal, the one day totals read against, in one plain
+  greedy pass (dugcanlift-kit's `cook/web/fill-week.js`, checked against the
+  kit's `coach/fixtures/fill-week-cases.json`). It fills only empty meals, uses
+  a recipe at most once a day and twice a week, keeps a recipe tagged
+  breakfast, lunch, dinner or snack to that meal, and never uses a recipe
+  without macros. A review shows each day's lines as they would read, and every
+  suggestion can be re-served, changed or removed; nothing is booked until *Add
+  N meals to the plan*, and nothing is sent. It ranks recipes, never the client:
+  no score, no percentage, no color. A client who sent no goal gets the button
+  off, with their name in the line under it. The meals to fill are a setting of
+  this browser (`coach.fillWeekSlots`), never in a backup. Coach's side is
+  `fill-week-plan.js`.
+- *Move* on every planned meal (`plan-move.js`) moves it to another shown day
+  or meal; so does dragging it onto a slot, which carries only its id under the
+  private type `application/x-dugcanlift-meal`. Only the day and meal change,
+  a meal dropped on a full slot goes beside what is there, and a screen reader
+  hears "Moved Turkey chili to Tuesday, dinner."
+- *Add all to the list*, under a selected tag chip (a collection is a tag),
+  puts every recipe the list shows onto one client's shopping list in one
+  aggregate, as added items (`add-all.js`).
+- *Duplicate* on a recipe card and a workout card makes a copy named by the
+  kit's `cook/web/copy-name.js` ("Turkey chili copy", "Turkey chili copy 2";
+  checked against `coach/fixtures/copy-name-cases.json`), with every field
+  copied deep and a new id, and opens it in its editor (`duplicate.js`). A
+  workout's sides, supersets and drop sets come with it; its scheduled days,
+  and a recipe's planned meals and list lines, stay with the original.
+
 **Import from a photo.** Cook → *Import from a photo* takes up to four
 pictures from the device's picker (no camera button), reads them in this
 browser and puts the text in the *Paste a recipe* box, in the order picked,

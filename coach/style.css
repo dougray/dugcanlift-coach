@@ -1088,3 +1088,56 @@ body.cooking { overflow: hidden; }
   #printout .print-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
     font-family: inherit; font-size: 11pt; line-height: 1.35; }
 }
+
+/* Cook week tools. A planned meal can be dragged onto any meal of the week;
+ * the slot under the drag is outlined in the accent, with no words. Move on
+ * each meal does the same without a drag. */
+#plan-days .planmeal[draggable=true] { cursor: grab; }
+.planrow.droptarget {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Fill this week: the meals to fill as four ticks, then the review, a day at
+ * a time, in the plan's own row shape. */
+.fillset { border: none; padding: 0; margin: 14px 0 0; }
+.fillset legend, .filllabel {
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0;
+  margin: 0 0 6px;
+}
+.filllabel { margin-top: 14px; }
+.fillslots { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.fillslot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 44px;
+  font-size: 17px;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text);
+}
+.fillslot input[type=checkbox] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+#fill-summary p { margin: 6px 0; }
+.fillday { padding: 12px 0; border-top: 1px solid var(--rule); }
+.fillday:first-child { border-top: none; }
+/* The meal's name sits level with its first line, not halfway down it. */
+.fillday .planrow { align-items: baseline; }
+.planrow > .fillmeals { display: flex; flex-direction: column; gap: 8px; flex: 1 1 14rem; min-width: 0; }
+/* A meal line's basis is a width in the plan's rows; in this column it would
+   be a height. */
+.fillmeals > .planmeal { flex: none; }
+.fillmeals > .muted { margin: 0; }
+.planmeal select.fillservings { width: auto; flex: 0 0 auto; padding-top: 8px; padding-bottom: 8px; }
+
+/* Add all to the list: a recipe a line, its servings beside it. */
+.addallrow { align-items: center; flex-wrap: wrap; }
+.addallrow > span:first-child { flex: 1 1 10rem; }
+.addallrow > input[type=number] { flex: 0 0 6rem; width: 6rem; }
+.addallrow > .muted { flex: 0 0 auto; }

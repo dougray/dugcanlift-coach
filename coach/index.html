@@ -220,6 +220,11 @@
       <input type="search" id="recipe-search" autocomplete="off" placeholder="Search by name or ingredient">
     </div>
     <div class="chips" id="recipe-tags" aria-label="Tags"></div>
+    <!-- A tag is a collection: its recipes onto one client's list at once. -->
+    <div id="recipe-add-all-wrap" class="hidden">
+      <button class="ghost wide" id="recipe-add-all">Add all to the list</button>
+      <p class="muted small hidden" id="recipe-add-all-note"></p>
+    </div>
     <div id="recipe-list"></div>
   </div>
 
@@ -306,8 +311,41 @@
       <label for="plan-client">Planning for</label>
       <select id="plan-client"></select>
       <p class="muted" id="plan-note"></p>
+      <div id="fill-wrap" class="hidden">
+        <button class="ghost wide" id="fill-open">Fill this week</button>
+        <p class="muted small hidden" id="fill-why"></p>
+      </div>
     </div>
+
+    <!-- Fill this week: settings, then the review. Nothing is planned until
+         "Add N meals to the plan" (fill-week-plan.js). -->
+    <div id="fill-panel" class="card hidden">
+      <strong id="fill-title" tabindex="-1">Fill this week</strong>
+      <div id="fill-settings">
+        <p class="muted" id="fill-intro"></p>
+        <fieldset class="fillset">
+          <legend>Meals to fill</legend>
+          <div class="fillslots" id="fill-slots"></div>
+        </fieldset>
+        <div id="fill-chips-wrap">
+          <p class="filllabel" id="fill-chips-label">Recipes</p>
+          <div class="chips" id="fill-chips" role="group" aria-labelledby="fill-chips-label"></div>
+        </div>
+        <p class="muted" id="fill-rules"></p>
+        <button class="wide" id="fill-suggest">Suggest</button>
+        <button class="ghost wide" id="fill-cancel-settings">Cancel</button>
+      </div>
+      <div id="fill-review" class="hidden">
+        <div id="fill-summary"></div>
+        <div id="fill-days"></div>
+        <button class="wide" id="fill-add"></button>
+        <button class="ghost wide" id="fill-back">Back</button>
+        <button class="ghost wide" id="fill-cancel">Cancel</button>
+      </div>
+    </div>
+
     <div id="plan-days"></div>
+    <p class="sronly" id="plan-status" aria-live="polite"></p>
     <div class="card" id="plan-send-card">
       <button class="wide" id="plan-copy">Copy plan link</button>
       <button class="ghost wide" id="plan-mail">Email it</button>
@@ -322,6 +360,19 @@
     <p class="muted">Pick a recipe to place it.</p>
     <div id="picker-list"></div>
     <button class="ghost wide" id="picker-cancel">Cancel</button>
+  </div>
+
+  <!-- Move a planned meal, the way that needs no drag. -->
+  <div id="move-panel" class="card hidden">
+    <strong id="move-title" tabindex="-1"></strong>
+    <label for="move-day">Day</label>
+    <select id="move-day"></select>
+    <label for="move-meal">Meal</label>
+    <select id="move-meal"></select>
+    <div class="row">
+      <button id="move-go">Move</button>
+      <button class="ghost" id="move-cancel">Cancel</button>
+    </div>
   </div>
 
   <!-- One client's list: the lines their planned week needs, and what the
@@ -453,6 +504,22 @@
   <div class="row">
     <button id="shop-add-go">Add</button>
     <button class="ghost" id="shop-add-cancel">Cancel</button>
+  </div>
+</div>
+
+<!-- "Add all to the list", under a selected tag chip (add-all.js). -->
+<div id="add-all-panel" class="card hidden">
+  <strong id="add-all-title" tabindex="-1">Add all to the list</strong>
+  <p class="muted" id="add-all-heading"></p>
+  <div id="add-all-list"></div>
+  <div id="add-all-client-wrap">
+    <label for="add-all-client">Whose list</label>
+    <select id="add-all-client"></select>
+  </div>
+  <p class="muted" id="add-all-for"></p>
+  <div class="row">
+    <button id="add-all-go">Add</button>
+    <button class="ghost" id="add-all-cancel">Cancel</button>
   </div>
 </div>
 
@@ -634,6 +701,8 @@
 <script src="cook/aisles.js"></script>
 <script src="cook/cook-mode.js"></script>
 <script src="cook/tags.js"></script>
+<script src="cook/fill-week.js"></script>
+<script src="cook/copy-name.js"></script>
 <script src="parser.js"></script>
 <script src="recipe-import.js"></script>
 <script src="recipe-link.js"></script>
@@ -656,6 +725,10 @@
 <script src="screen-hold.js"></script>
 <script src="ocr/photo-text.js"></script>
 <script src="plan-day-totals.js"></script>
+<script src="plan-move.js"></script>
+<script src="duplicate.js"></script>
+<script src="add-all.js"></script>
+<script src="fill-week-plan.js"></script>
 <script src="street-offer.js"></script>
 <script src="map/map.js"></script>
 <script src="app.js"></script>
