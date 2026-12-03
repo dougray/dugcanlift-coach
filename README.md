@@ -133,8 +133,8 @@ moved, filled or duplicated thing is an ordinary one.
 
 - *Fill this week* on Cook → *Plan* picks from the coach's recipes toward the
   plan client's **own** goal, the one day totals read against, in one plain
-  greedy pass (dugcanlift-kit's `cook/web/fill-week.js`, checked against the
-  kit's `coach/fixtures/fill-week-cases.json`). It fills only empty meals, uses
+  greedy pass (dugcanlift-kit's `cook/web/fill-week.js`, tag 1.22.0, checked
+  against the kit's `coach/fixtures/fill-week-cases.json`). It fills only empty meals, uses
   a recipe at most once a day and twice a week, keeps a recipe tagged
   breakfast, lunch, dinner or snack to that meal, and never uses a recipe
   without macros. A review shows each day's lines as they would read, and every
@@ -153,7 +153,7 @@ moved, filled or duplicated thing is an ordinary one.
   puts every recipe the list shows onto one client's shopping list in one
   aggregate, as added items (`add-all.js`).
 - *Duplicate* on a recipe card and a workout card makes a copy named by the
-  kit's `cook/web/copy-name.js` ("Turkey chili copy", "Turkey chili copy 2";
+  kit's `cook/web/copy-name.js` (tag 1.22.0; "Turkey chili copy", "Turkey chili copy 2";
   checked against `coach/fixtures/copy-name-cases.json`), with every field
   copied deep and a new id, and opens it in its editor (`duplicate.js`). A
   workout's sides, supersets and drop sets come with it; its scheduled days,
