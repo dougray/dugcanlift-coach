@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { inflateRawSync } from 'node:zlib';
 
 // Tape measurements: SHARE-FORMAT.md `tm`, a Coach backup day's `tape`, and
 // the client page's card. The sites are the kit's table (dugcanlift-kit
@@ -179,4 +180,54 @@ test('tape.js loads before share-import.js and is in the shell', () => {
   const at = (f) => html.indexOf(`<script src="${f}"></script>`);
   assert.ok(at('tape.js') > 0 && at('dough.js') < at('tape.js') && at('tape.js') < at('share-import.js'));
   assert.ok(readFileSync('coach/sw.js', 'utf8').includes("'/coach/tape.js'"));
+});
+
+/* ---------------- interop: LIFT web's own encoder ---------------- */
+
+// fixtures/tape-share-link.txt and tape-share-expected.json were written once
+// by LIFT web's encoder (dugcanlift-site lift/fixtures/generate-tape-share.mjs,
+// commit 114c061) and copied here unchanged. They prove Coach reads what a
+// client's app sends, not only what Coach writes itself. Never regenerate them
+// from this code.
+const link = readFileSync('coach/fixtures/tape-share-link.txt', 'utf8').trim();
+const expected = JSON.parse(readFileSync('coach/fixtures/tape-share-expected.json', 'utf8'));
+const payload = JSON.parse(inflateRawSync(Buffer.from(link.split('#1z')[1], 'base64url')));
+const dayKey = (r, k) => {
+  const [y, m, d] = r.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d + k));
+  return date.toISOString().slice(0, 10);
+};
+const decoded = Object.fromEntries(payload.d.map((raw) => [dayKey(payload.r, raw.k || 0), expandDay(raw, payload.x || [], payload.fd || [], MEALS)]));
+
+test('LIFT web\'s link: every day with tape arrives with exactly its readings, under the backup names', () => {
+  assert.equal(payload.r, expected.r);
+  expected.days.forEach((e) => {
+    assert.equal(dayKey(payload.r, e.k), e.date);
+    const day = decoded[e.date];
+    assert.ok(day, `no day ${e.date}`);
+    assert.deepEqual(day.tape, e.tape, e.date);
+    assert.deepEqual(T.fromWire(e.tm), e.tape, `${e.date}: tm reads as its tape`);
+    if (e.bw != null) assert.equal(day.bodyweightLb, e.bw);
+    else assert.equal('bodyweightLb' in day, false, `${e.date} is a tm-only day`);
+  });
+  assert.equal(Object.values(decoded).filter((d) => d.tape).length, expected.days.length);
+});
+
+test('LIFT web\'s link: the card reads it, every site in order', () => {
+  assert.deepEqual(T.lines(decoded, 'lb', date), [
+    'Neck 15 in · Nov 28 (15.25 in · Nov 17)',
+    'Shoulders 47.25 in · Nov 28',
+    'Chest 41.5 in · Nov 28',
+    'Waist 32.5 in · Nov 28 (33.5 in · Nov 3)',
+    'Hips 38.75 in · Nov 28 (39 in · Nov 3)',
+    'Left arm 14.76 in · Nov 28 (14.5 in · Nov 3)',
+    'Right arm 15 in · Nov 28 (14.75 in · Nov 3)',
+    'Left forearm 11.5 in · Nov 28',
+    'Right forearm 11.75 in · Nov 28',
+    'Left thigh 23.62 in · Nov 28',
+    'Right thigh 23.75 in · Dec 1 (23.5 in · Nov 28)',
+    'Left calf 14.25 in · Nov 28',
+    'Right calf 14.5 in · Nov 28',
+  ]);
+  assert.equal(T.lines(decoded, 'kg', date)[5], 'Left arm 37.5 cm · Nov 28 (36.8 cm · Nov 3)');
 });
