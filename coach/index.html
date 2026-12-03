@@ -114,6 +114,11 @@
       <div class="card" id="client-weight"></div>
     </div>
 
+    <div class="panel hidden" id="client-tape-panel">
+      <h2>Tape measurements</h2>
+      <div class="card" id="client-tape"></div>
+    </div>
+
     <div class="panel">
       <h2>Lift progression</h2>
       <div id="lift-chips" class="chips"></div>
@@ -506,6 +511,19 @@
     </div>
 
     <div class="panel">
+      <h2>Training</h2>
+      <div class="card">
+        <label class="toggle" for="effort-rir">
+          <input type="checkbox" id="effort-rir">
+          <span>Show effort as RIR</span>
+        </label>
+        <p class="muted">RIR is reps in reserve: how many more they could have
+          done. Coach shows it as 10 − RPE and still saves and sends RPE, so you
+          and your clients read the same log.</p>
+      </div>
+    </div>
+
+    <div class="panel">
       <h2>Your details</h2>
       <div class="card">
         <p class="muted">Only used to write the invite below. Stays on this device.</p>
@@ -592,16 +610,18 @@
 <script src="route.js"></script>
 <script src="nutrients.js"></script>
 <script src="sides.js"></script>
+<script src="dough.js"></script>
+<script src="effort.js"></script>
 <script src="prescriptions.js"></script>
 <script src="recipe-nutrition.js"></script>
 <script src="recipe-catalogue.js"></script>
+<script src="tape.js"></script>
 <script src="share-import.js"></script>
 <script src="client-removal.js"></script>
 <script src="road-picks.js"></script>
 <script src="chart-dates.js"></script>
 <script src="plan-log.js"></script>
 <script src="printout.js"></script>
-<script src="dough.js"></script>
 <script src="shopping.js"></script>
 <script src="plan-day-totals.js"></script>
 <script src="street-offer.js"></script>

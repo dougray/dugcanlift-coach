@@ -12,8 +12,8 @@ import { readFileSync } from 'node:fs';
 // order: shopping.js reads CoachDough's amount formatter.
 const win = {};
 const load = (file) => new Function('window', readFileSync(`coach/${file}`, 'utf8')).call(win, win);
-['sides.js', 'prescriptions.js', 'nutrients.js', 'recipe-nutrition.js', 'road-picks.js',
-  'client-removal.js', 'dough.js', 'shopping.js'].forEach(load);
+['sides.js', 'dough.js', 'effort.js', 'prescriptions.js', 'nutrients.js', 'recipe-nutrition.js', 'road-picks.js',
+  'client-removal.js', 'shopping.js'].forEach(load);
 const S = win.CoachShopping;
 
 

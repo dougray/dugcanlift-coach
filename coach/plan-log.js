@@ -428,6 +428,12 @@
   var fromLb = function (lb, unit) { return unit === 'kg' ? lb / LB_PER_KG : lb; };
   var num = function (n) { return Math.round(n).toLocaleString(); };
 
+  /* "@8", or "RIR 2" when the coach reads effort as RIR (effort.js). The
+   * stored and sent value is RPE either way. */
+  var effortText = function (rpe) {
+    return global.CoachEffort.inline(rpe, global.CoachEffort.scale());
+  };
+
   /**
    * One set, asked or logged, in the same shape -- PLAN-FORMAT's set tuple and
    * SHARE-FORMAT's are deliberately the same six fields so nothing has to be
@@ -451,7 +457,7 @@
       var minutes = Math.floor(s.durationSec / 60);
       bits.push(minutes ? minutes + ':' + pad2(s.durationSec % 60) : s.durationSec + 's');
     }
-    if (s.rpe != null) bits.push('@' + s.rpe);
+    if (s.rpe != null) bits.push(effortText(s.rpe));
     return bits.join(' · ') || 'as written';
   }
 
@@ -469,7 +475,7 @@
       var minutes = Math.floor(s.durationSec / 60);
       bits.push(minutes ? minutes + ':' + pad2(s.durationSec % 60) : s.durationSec + 's');
     }
-    if (s.rpe != null) bits.push('@' + s.rpe);
+    if (s.rpe != null) bits.push(effortText(s.rpe));
     return bits.join(', ') || 'as written';
   }
 
@@ -1112,6 +1118,7 @@
     bookingsIn: bookingsIn,
     exerciseKey: exerciseKey,
     setText: setText,
+    spokenSetText: spokenSetText,
     setGroups: setGroups,
     compare: compare,
     lines: lines,

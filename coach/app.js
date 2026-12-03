@@ -54,6 +54,9 @@ function save(key, value) {
  * that point it only makes every read harder. */
 let clients = load(KEY.clients, []);
 let settings = load(KEY.settings, { name: '', email: '', unit: null });
+// "rpe" (the default) or "rir": how effort reads on every screen here. Only
+// the screen changes; what is stored and sent stays RPE (effort.js).
+CoachEffort.setScale(settings.effort);
 
 /* One row per send: the plan payload as JSON exactly as encoded, with the
  * canonical hash of it. Coach built the link fresh on every render and handed
@@ -660,6 +663,7 @@ function renderClient() {
   renderVolumeChart(client, unit);
   renderFuel(client);
   renderBodyweight(client, unit);
+  renderTape(client, unit);
   renderLifts(client, unit);
   renderOutdoor(client, unit);
   renderBooked(client, unit);
@@ -1233,6 +1237,18 @@ function renderBodyweight(client, unit) {
   }], keys);
 }
 
+/* Tape measurements, beside body weight, when any day the client sent has
+ * them: the latest per site and the earliest beside it, in their unit. Shown,
+ * never graded -- each line is plain text, with nothing saying which way it
+ * went (tape.js). */
+function renderTape(client, unit) {
+  const node = $('#client-tape');
+  node.innerHTML = '';
+  const lines = CoachTape.lines(client.days, unit, shortDate);
+  $('#client-tape-panel').classList.toggle('hidden', !lines.length);
+  lines.forEach((line) => node.appendChild(el('p', 'tapeline', line)));
+}
+
 function renderLifts(client, unit) {
   const chips = $('#lift-chips');
   const card = $('#lift-card');
@@ -1394,7 +1410,8 @@ function setText(set, unit) {
     if (bits.length) bits[0] += ` ${mark}`;
     else bits.push(mark);
   }
-  if (set.rpe != null) bits.push(`@${set.rpe}`);
+  // "@8", or "RIR 2" when the coach reads effort as RIR (effort.js).
+  if (set.rpe != null) bits.push(CoachEffort.inline(set.rpe, CoachEffort.scale()));
   if (set.warmup) bits.push('warm-up');
   return bits.join(' · ') || '—';
 }
@@ -1976,6 +1993,9 @@ function loadBackup(file) {
         // failing the import, and a file written before per-limb logging has
         // no `side` anywhere and restores exactly as it always did.
         CoachSides.normaliseClient(client);
+        // Tape another build wrote: a site nobody knows, or a value that is
+        // not a number above 0, drops only itself (BACKUP-FORMAT.md).
+        CoachTape.normaliseClient(client);
         const existing = clients.find((c) => c.id === client.id);
         if (!existing) clients.push(client);
         else Object.assign(existing.days, client.days);
@@ -2062,6 +2082,15 @@ function sampleClient() {
 
     day.steps = 6000 + ((back * 613) % 7000);
     if (back % 7 === 0) day.bodyweightLb = Math.round((212 - progress * 6.5) * 10) / 10;
+    // A tape reading every four weeks, inches, under the backup's site names.
+    if (back % 28 === 0) {
+      day.tape = {
+        chest: Math.round((43.5 - progress * 0.5) * 4) / 4,
+        waist: Math.round((36.5 - progress * 1.5) * 4) / 4,
+        hips: Math.round((41 - progress * 0.75) * 4) / 4,
+        leftArm: 15.25, rightArm: 15.5,
+      };
+    }
     days[key] = day;
   }
 
@@ -2262,6 +2291,18 @@ function renderAppearance() {
 }
 LiftAppearance.onChange(() => { renderAppearance(); render(); });
 renderAppearance();
+
+/* ---------------- effort ----------------
+ *
+ * Connect's "Show effort as RIR": a client's logged sets, Booked, the workout
+ * cards, the printout and the template editor's field all read through
+ * effort.js. Off by default. */
+$('#effort-rir').checked = CoachEffort.scale() === CoachEffort.RIR;
+$('#effort-rir').onchange = (e) => {
+  settings.effort = e.target.checked ? CoachEffort.RIR : CoachEffort.RPE;
+  CoachEffort.setScale(settings.effort);
+  saveSettings();
+};
 
 render();
 
@@ -4120,7 +4161,11 @@ function renderWorkoutEditor(focusAfter) {
     const header = cookEl('tr');
     // `side-col` is the class for an optional column, the side's or the
     // kind's: shown in the row where there is room, under it where not.
-    ['Set', 'lb', 'Reps', 'RPE', ...(sided ? ['Side'] : []), ...(kinded ? ['Type'] : []), '']
+    // The effort column is RPE or RIR, as Connect says (effort.js); a typed
+    // RIR is stored as 10 - RIR, so a template is RPE whatever the setting.
+    const scale = CoachEffort.scale();
+    const effort = CoachEffort.label(scale);
+    ['Set', 'lb', 'Reps', effort, ...(sided ? ['Side'] : []), ...(kinded ? ['Type'] : []), '']
       .forEach((h) => header.appendChild(cookEl('th', h === 'Side' || h === 'Type' ? 'side-col' : null, h)));
     table.appendChild(header);
 
@@ -4128,7 +4173,7 @@ function renderWorkoutEditor(focusAfter) {
       const row = cookEl('tr');
       row.appendChild(cookEl('td', null, String(setIndex + 1)));
 
-      [['weightLb', 'any', 'weight (lb)'], ['reps', '1', 'reps'], ['rpe', '0.5', 'RPE']]
+      [['weightLb', 'any', 'weight (lb)'], ['reps', '1', 'reps'], ['rpe', '0.5', effort]]
         .forEach(([field, step, name]) => {
         const cell = cookEl('td');
         const input = document.createElement('input');
@@ -4138,10 +4183,14 @@ function renderWorkoutEditor(focusAfter) {
         input.inputMode = 'decimal';
         input.step = step;
         input.className = 'cell';
-        input.value = set[field] == null ? '' : set[field];
+        const isEffort = field === 'rpe';
+        input.value = set[field] == null ? ''
+          : isEffort ? CoachEffort.text(set[field], scale) : set[field];
         input.oninput = () => {
           const raw = input.value.trim();
-          set[field] = raw === '' ? null : parseFloat(raw);
+          const typed = raw === '' ? null : parseFloat(raw);
+          // Effort outside 0 to 10 is refused, like any number that isn't one.
+          set[field] = typed == null ? null : isEffort ? CoachEffort.rpe(typed, scale) : typed;
           resummarise();
         };
         cell.appendChild(input);

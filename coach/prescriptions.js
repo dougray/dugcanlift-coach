@@ -437,7 +437,9 @@
       var minutes = Math.floor(set.durationSec / 60);
       bits.push(minutes ? minutes + ':' + pad2(set.durationSec % 60) : set.durationSec + 's');
     }
-    if (set.rpe != null) bits.push('@' + set.rpe);
+    // Through effort.js: "@8", or "RIR 2" when the coach reads effort as
+    // RIR. The stored and sent value is RPE either way.
+    if (set.rpe != null) bits.push(global.CoachEffort.inline(set.rpe, global.CoachEffort.scale()));
     return bits.join(' · ') || 'as written';
   }
 

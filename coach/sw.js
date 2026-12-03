@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'coach-v51';
+const CACHE = 'coach-v54';
 
 // The street map's engine (MapLibre, 1 MB) and its glyph ranges are not in
 // the install bundle: they are fetched the first time a map is shown and kept
@@ -27,16 +27,18 @@ const SHELL = [
   '/coach/route.js',
   '/coach/nutrients.js',
   '/coach/sides.js',
+  '/coach/dough.js',
+  '/coach/effort.js',
   '/coach/prescriptions.js',
   '/coach/recipe-nutrition.js',
   '/coach/recipe-catalogue.js',
+  '/coach/tape.js',
   '/coach/share-import.js',
   '/coach/client-removal.js',
   '/coach/road-picks.js',
   '/coach/chart-dates.js',
   '/coach/plan-log.js',
   '/coach/printout.js',
-  '/coach/dough.js',
   '/coach/shopping.js',
   '/coach/plan-day-totals.js',
   // The street map's own script, css, styles and license text are small, so

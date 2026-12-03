@@ -52,7 +52,22 @@ sent reads *outside the log they sent* instead, so the first is never claimed
 wrongly. It needs a plan sent from this device after the feature shipped; plans
 sent before it cannot be reconstructed and are simply absent.
 
-**Connect** — the invite to send a client, and backup/restore.
+**Tape measurements** sit beside bodyweight when a client's link carries any
+(SHARE-FORMAT.md `tm`): one line per site, in the kit's site order, the latest
+reading and the earliest one beside it -- "Waist 32.5 in · Nov 28 (33.5 in ·
+Oct 3)" -- in inches for a pound reader and centimeters for a kilogram one.
+Shown, never graded: no color, no arrow, no "lost", no roster column. The
+sites are `tape.js`, checked against dugcanlift-kit's
+`coach/fixtures/tape-sites.json` (pinned by its `.sha256`). A day stores its
+tape under the backup's site names, in inches, so a backup carries it as it is.
+
+**Connect** — the invite to send a client, backup/restore, and *Show effort
+as RIR*: every RPE on screen (a client's logged sets, Booked, the workout
+cards, the printout, the template editor's field) reads as reps in reserve,
+`10 − RPE`, and a typed RIR is stored as RPE, so nothing stored or sent
+changes. Off by default. The rule is `effort.js`, a port of dugcanlift-kit's
+`data/effort-reference.mjs`, checked against the kit's
+`coach/fixtures/effort-cases.json`; change it in every build or in none.
 
 **Cook** — recipes you write, a week built for one client, the shopping
 list that falls out of it, and the Road Food items you are happy with for that
