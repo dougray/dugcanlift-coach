@@ -111,6 +111,84 @@ it in all six builds or in none. Nothing new is stored and the plan link is
 byte for byte what it was. Spec: LIFT superproject
 `docs/superpowers/specs/2026-11-30-plan-day-totals-design.md`.
 
+**By aisle.** The list is grouped under ten aisle headings (Produce, Meat &
+seafood, Dairy & eggs, Bakery, Frozen, Canned & jarred, Pantry, Spices, Drinks,
+Other) unless *Group by aisle* is switched off, a setting of this browser
+(`coach.shoppingByAisle`) and never in a backup. *Share* and *Print* follow the
+switch. The matcher and its keyword table are dugcanlift-kit's
+`cook/web/aisles.js` (tag 1.21.0), copied byte for byte into `coach/cook/` with the kit's
+`cook-files.sha256`, and checked against the kit's 413 hand-written cases
+(`coach/fixtures/aisles-cases.json` + `.sha256`). A line is matched on its
+parsed item name only; a can or jar unit makes it Canned & jarred; a line
+nothing parsed is Other. An added line is read the way the kit's README says
+(the whole text, or the "Name, amounts" shape *Add ingredients* writes).
+Nothing about an aisle is stored, and grouping changes no tick, amount or note.
+"Other is fine, a wrong aisle is not."
+
+**Cook mode.** *Cook* on a recipe card shows it one step at a time in large
+type: *Back* and *Next* (or the arrow keys, or a sideways swipe), *Ingredients*
+with a servings stepper that scales the list (never the numbers in a step), and
+*Done* or Escape. The screen is kept on while it is open, with the Screen Wake
+Lock API (`screen-hold.js`, Coach web's one owner of it), and let go on close
+and when the page is hidden. The rules are the kit's `cook/web/cook-mode.js`.
+
+**Tags.** A recipe can carry tags ("dinner", "meal prep"): the editor's *Tags*
+field, and a chip row over the recipe list that filters it together with the
+search. The rules (trimmed, the case first typed, one tag ignoring case, the
+chips most used first) are the kit's `cook/web/tags.js`; `recipe-tags.js` is
+Coach's storage and restore. A recipe's `tags` is in the backup
+([BACKUP-FORMAT.md](coach/BACKUP-FORMAT.md)), unioned on restore, and never in
+a plan link.
+
+**Cook week tools.** Four small tools, the same in all six Cook builds (spec:
+LIFT superproject
+`docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md`).
+None of them changes the plan link, the backup or the format documents: a
+moved, filled or duplicated thing is an ordinary one.
+
+- *Fill this week* on Cook → *Plan* picks from the coach's recipes toward the
+  plan client's **own** goal, the one day totals read against, in one plain
+  greedy pass (dugcanlift-kit's `cook/web/fill-week.js`, tag 1.22.0, checked
+  against the kit's `coach/fixtures/fill-week-cases.json`). It fills only empty meals, uses
+  a recipe at most once a day and twice a week, keeps a recipe tagged
+  breakfast, lunch, dinner or snack to that meal, and never uses a recipe
+  without macros. A review shows each day's lines as they would read, and every
+  suggestion can be re-served, changed or removed; nothing is booked until *Add
+  N meals to the plan*, and nothing is sent. It ranks recipes, never the client:
+  no score, no percentage, no color. A client who sent no goal gets the button
+  off, with their name in the line under it. The meals to fill are a setting of
+  this browser (`coach.fillWeekSlots`), never in a backup. Coach's side is
+  `fill-week-plan.js`.
+- *Move* on every planned meal (`plan-move.js`) moves it to another shown day
+  or meal; so does dragging it onto a slot, which carries only its id under the
+  private type `application/x-dugcanlift-meal`. Only the day and meal change,
+  a meal dropped on a full slot goes beside what is there, and a screen reader
+  hears "Moved Turkey chili to Tuesday, dinner."
+- *Add all to the list*, under a selected tag chip (a collection is a tag),
+  puts every recipe the list shows onto one client's shopping list in one
+  aggregate, as added items (`add-all.js`).
+- *Duplicate* on a recipe card and a workout card makes a copy named by the
+  kit's `cook/web/copy-name.js` (tag 1.22.0; "Turkey chili copy", "Turkey chili copy 2";
+  checked against `coach/fixtures/copy-name-cases.json`), with every field
+  copied deep and a new id, and opens it in its editor (`duplicate.js`). A
+  workout's sides, supersets and drop sets come with it; its scheduled days,
+  and a recipe's planned meals and list lines, stay with the original.
+
+**Import from a photo.** Cook → *Import from a photo* takes up to four
+pictures from the device's picker (no camera button), reads them in this
+browser and puts the text in the *Paste a recipe* box, in the order picked,
+exactly as a paste would: the coach checks it, taps *Read it*, and saves. The
+reader is Tesseract.js 7.0.0 with the English data, vendored in `coach/ocr/`
+from dugcanlift-kit's `ocr/web/` at tag 1.21.0 (with `photo-text.js`, the kit's loader and
+join rule), byte for byte and pinned by the kit's `ocr-files.sha256`; never a
+CDN and never npm. Nothing is fetched until a picture is picked, and then only
+from `/coach/ocr/`: the library, the worker, one of the three LSTM cores (the
+browser's best: relaxed SIMD, SIMD, or plain) and the data, about 6 MB, kept by
+the service worker in `coach-ocr-assets-c58b46a4` so a later read works
+offline. Only `photo-text.js` is in the install bundle. The picture is never
+stored, backed up or sent. `photo-import.test.mjs` pins the bytes, the
+same-origin paths and the five vendored scripts that alone may name a CDN.
+
 In the shopping list's text, unparsed text that only repeats the line's own
 name (trimmed, any case) is left out, and an added item follows the same rule:
 "1 tbsp olive oil" plus a bare "olive oil" reads "olive oil, 1 tbsp" on the
@@ -219,6 +297,7 @@ a kitchen or a gym with no signal.
 | `coach/road-food.json` | 13 chains, 22 snacks | 55 KB | `dugcanlift-kit/data/road-food.json`, curated by hand |
 | `coach/recipes.json` | 622 recipes | 1.0 MB (200 KB gzipped) | `dugcanlift-kit/data/recipes.json`, exported from the kit's `recipes.db` |
 | `coach/bookmarklets.json` | 4 bookmarklets | 5 KB | `dugcanlift-kit/bookmarklet/bookmarklets.json`, built from `send-recipe.js` |
+| `coach/ocr/` | Tesseract.js 7.0.0, 3 cores, `eng` | 13.8 MB in the folder, ~6 MB on first use | `dugcanlift-kit/ocr/web/`, tag 1.21.0 (Apache-2.0); fetched only when a photo is picked |
 
 `road-food.json` is a verbatim copy of `dugcanlift-kit/data/road-food.json`,
 the file LIFT bundles too — item ids are the contract road picks travel on, so
