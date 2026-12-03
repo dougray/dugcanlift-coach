@@ -934,6 +934,100 @@ canvas.route {
   .shopactions { margin-left: 0; }
 }
 
+/* "Group by aisle", above the list it changes, and an aisle's heading
+   inside it. The heading is a quiet label: grouping moves lines and changes
+   nothing about them. */
+.switchrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 4px 8px;
+  font-size: 16px;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text);
+  text-transform: none;
+}
+.switchrow input[type=checkbox] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#shop-list .aislehead {
+  margin: 18px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#shop-list .aislehead:first-child { margin-top: 0; }
+#shop-list .aislehead + .shoprow { border-top: none; padding-top: 4px; }
+
+/* Cook mode: the whole screen, one step in large type, Back / Ingredients /
+   Next along the bottom where a thumb is. A long step scrolls inside its own
+   box rather than being cut off, and the buttons never move. */
+#cook-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px)
+           calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 16px);
+}
+#cook-mode.hidden { display: none !important; }
+body.cooking { overflow: hidden; }
+.cm-head { display: flex; align-items: center; gap: 12px; }
+.cm-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+/* Focus lands on the title so a screen reader starts at the recipe's name;
+   it is not a control, so it draws no ring. */
+.cm-head h2:focus { outline: none; }
+.cm-head button { flex: 0 0 auto; }
+#cm-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  max-width: 46rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 0;
+  touch-action: pan-y;
+}
+.cm-label { margin: 0 0 12px; color: var(--muted); font-size: 15px; font-weight: 600; }
+.cm-step { margin: 0; font-size: clamp(22px, 4.2vw, 32px); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+#cm-ingredients {
+  flex: 0 1 auto;
+  max-height: 45vh;
+  overflow-y: auto;
+  max-width: 46rem;
+  width: 100%;
+  margin: 0 auto 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--card-border);
+  border-radius: 12px;
+  padding: 16px;
+}
+#cm-ingredients.hidden { display: none !important; }
+.cm-servings { display: flex; align-items: center; gap: 16px; margin: 10px 0; }
+.cm-servings button { width: 48px; padding: 8px 0; font-size: 20px; }
+#cm-ingredient-list { margin: 0; padding-left: 20px; font-size: 18px; }
+#cm-ingredient-list li { margin: 4px 0; overflow-wrap: anywhere; }
+.cm-foot { display: flex; gap: 12px; max-width: 46rem; width: 100%; margin: 0 auto; }
+.cm-foot button { flex: 1 1 0; min-width: 0; padding: 14px 8px; }
+
+/* A recipe's tags: chips above the list to filter by, and in the editor the
+   recipe's own, each with a remove button. */
+#recipe-tags { margin: 4px 0 4px; flex-wrap: wrap; }
+.tagchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.tagchips .chip { display: inline-flex; align-items: center; gap: 6px; }
+.tagadd { margin-top: 0; align-items: center; }
+.tagadd > input { flex: 1 1 auto; min-width: 0; }
+.tagadd > button { flex: 0 0 auto; }
+.recipetags { margin: 4px 0 0; }
+
 /* Booked -- what the coach sent, beside what the client logged.
  *
  * No colour anywhere in here, and no emphasis on an absence: a day nobody
