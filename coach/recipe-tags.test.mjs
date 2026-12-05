@@ -157,7 +157,7 @@ test('the words are the approved ones', () => {
   assert.match(html, /<label for="r-tag-input">Tags<\/label>/);
   assert.match(html, />Add tag<\/button>/);
   assert.match(html, /placeholder="Add tag"/);
-  assert.match(app, /label: 'All', v: null/);
+  assert.match(app, /label: t\('All'\), v: null/);
 });
 
 test('the editor field stops at 40 characters', () => {

@@ -42,8 +42,8 @@ function save(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch (e) {
-    alert('Could not save — this device is out of storage for the app. '
-        + 'Removing a client you no longer coach will free some.');
+    alert(t('Could not save — this device is out of storage for the app. '
+        + 'Removing a client you no longer coach will free some.'));
     return false;
   }
 }
@@ -96,8 +96,8 @@ const b64urlToBytes = (s) => {
 
 async function inflate(bytes) {
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('This browser is too old to open LIFT links. Safari 16.4, '
-                  + 'Chrome 103 or anything newer will work.');
+    throw new Error(t('This browser is too old to open LIFT links. Safari 16.4, '
+                  + 'Chrome 103 or anything newer will work.'));
   }
   const stream = new Blob([bytes]).stream()
     .pipeThrough(new DecompressionStream('deflate-raw'));
@@ -118,10 +118,10 @@ function extractFragment(text) {
 
 async function decodeLink(text) {
   const parsed = extractFragment(text);
-  if (!parsed) throw new Error("That doesn't look like a LIFT link.");
+  if (!parsed) throw new Error(t("That doesn't look like a LIFT link."));
   if (parsed.version !== 1) {
-    throw new Error(`This link was made by a newer version of LIFT (format ${parsed.version}). `
-                  + 'Reload this page to update.');
+    throw new Error(t('This link was made by a newer version of LIFT (format {version}). '
+                  + 'Reload this page to update.', { version: parsed.version }));
   }
   const bytes = b64urlToBytes(parsed.data);
   const json = parsed.codec === 'z'
@@ -129,7 +129,7 @@ async function decodeLink(text) {
     : new TextDecoder().decode(bytes);
   const payload = JSON.parse(json);
   if (!payload || !payload.c || !payload.c.i) {
-    throw new Error('That link is missing the part that says who it is from.');
+    throw new Error(t('That link is missing the part that says who it is from.'));
   }
   return payload;
 }
@@ -150,14 +150,14 @@ function shiftKey(key, days) {
 const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
 
 const shortDate = (key) => parseKey(key)
-  .toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  .toLocaleDateString(CoachI18n.dateLocale(), { month: 'short', day: 'numeric' });
 
 function agoLabel(key) {
   const n = daysBetween(key, todayKey());
-  if (n <= 0) return 'today';
-  if (n === 1) return 'yesterday';
-  if (n < 14) return `${n} days ago`;
-  if (n < 60) return `${Math.round(n / 7)} weeks ago`;
+  if (n <= 0) return t('today');
+  if (n === 1) return t('yesterday');
+  if (n < 14) return t('{n} days ago', { n });
+  if (n < 60) return t('{n} weeks ago', { n: Math.round(n / 7) });
   return shortDate(key);
 }
 
@@ -182,12 +182,27 @@ const oneDp = (n) => (Math.round(n * 10) / 10).toFixed(1);
 function deltaText(value, unit, invertColour = false) {
   if (value === null || value === undefined) return null;
   const rounded = Math.round(value * 10) / 10;
-  if (Math.abs(rounded) < 0.05) return { text: 'level', cls: '' };
+  if (Math.abs(rounded) < 0.05) return { text: t('level'), cls: '' };
   const up = rounded > 0;
   return {
     text: `${up ? '+' : '−'}${oneDp(Math.abs(rounded))} ${unit}`,
     cls: (up !== invertColour) ? 'up' : 'down',
   };
+}
+
+/* parser.js's `servingsLabel` and `dayLabel`, said in the chosen language.
+ * parser.js is one of the four ingredient parsers that must read a line alike
+ * (README "Contributing"), so it is left exactly as it is and its two display
+ * helpers are said here instead: the same English, from the same numbers. */
+const servingsText = (v) => tn(v, '{n} serving', '{n} servings', { n: trimNum(v) });
+/** A meal slot's word ("DINNER" is "Dinner"), in the chosen language. */
+const mealWord = (meal) => t(meal.charAt(0) + meal.slice(1).toLowerCase());
+function dayWords(key) {
+  if (key === todayKey()) return t('Today');
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (key === dateKey(tomorrow)) return t('Tomorrow');
+  return parseKey(key).toLocaleDateString(CoachI18n.dateLocale(), { weekday: 'long' });
 }
 
 /* ---------------- payload → client record ---------------- */
@@ -389,10 +404,10 @@ function statline(parent, label, value) {
 }
 
 function table(parent, headers, rows) {
-  const t = el('table', 'grid');
+  const grid = el('table', 'grid');
   const head = el('tr');
   headers.forEach((h) => head.appendChild(el('th', null, h)));
-  t.appendChild(head);
+  grid.appendChild(head);
   rows.forEach((cells) => {
     const tr = el('tr');
     cells.forEach((cell) => {
@@ -400,10 +415,10 @@ function table(parent, headers, rows) {
       const td = el('td', (cell && cell.cls) || null, value === null || value === undefined ? '—' : String(value));
       tr.appendChild(td);
     });
-    t.appendChild(tr);
+    grid.appendChild(tr);
   });
-  parent.appendChild(t);
-  return t;
+  parent.appendChild(grid);
+  return grid;
 }
 
 /* ---------------- charts ---------------- */
@@ -437,7 +452,7 @@ function drawChart(canvas, series, labels) {
   if (!max || labels.length < 2) {
     ctx.fillStyle = LiftAppearance.cssColor('var(--muted)');
     ctx.font = '14px -apple-system, sans-serif';
-    ctx.fillText('Not enough logged yet to chart.', 0, 20);
+    ctx.fillText(t('Not enough logged yet to chart.'), 0, 20);
     return;
   }
 
@@ -496,10 +511,12 @@ function drawChart(canvas, series, labels) {
   // locale (chart-dates.js chooses them and makes sure none collide).
   ctx.font = '11px -apple-system, sans-serif';
   ctx.textBaseline = 'bottom';
-  CoachChartDates.ticks(labels, w, { measure: (t) => ctx.measureText(t).width })
-    .forEach((t) => {
-      ctx.textAlign = t.align;
-      ctx.fillText(t.text, t.x, h - 2);
+  CoachChartDates.ticks(labels, w, {
+    measure: (text) => ctx.measureText(text).width, locale: CoachI18n.dateLocale(),
+  })
+    .forEach((tick) => {
+      ctx.textAlign = tick.align;
+      ctx.fillText(tick.text, tick.x, h - 2);
     });
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -583,16 +600,16 @@ function renderRoster() {
   const quiet = rows.filter((r) => r.silentFor >= STALE_DAYS);
   if (quiet.length) {
     const names = quiet.map((r) => r.client.name.split(' ')[0]).join(', ');
-    alerts.appendChild(el('div', 'alert',
-      `${quiet.length === 1 ? 'One client has' : `${quiet.length} clients have`} `
-      + `logged nothing in a week: ${names}.`));
+    alerts.appendChild(el('div', 'alert', tn(quiet.length,
+      'One client has logged nothing in a week: {names}.',
+      '{n} clients have logged nothing in a week: {names}.', { names })));
   }
 
   rows.forEach(({ client, last, week, prior, silentFor }) => {
     const unit = unitFor(client);
     const row = el('button', 'client-row' + (silentFor >= STALE_DAYS ? ' stale' : ''));
     row.appendChild(el('span', 'name', client.name));
-    row.appendChild(el('span', 'when', last ? `logged ${agoLabel(last)}` : 'nothing logged'));
+    row.appendChild(el('span', 'when', last ? t('logged {ago}', { ago: agoLabel(last) }) : t('nothing logged')));
 
     const metrics = el('div', 'metrics');
     const metric = (label, value, extraClass) => {
@@ -602,8 +619,8 @@ function renderRoster() {
       metrics.appendChild(span);
     };
 
-    metric('sessions', String(week.sessions));
-    metric('sets', String(week.sets));
+    metric(t('sessions'), String(week.sessions));
+    metric(t('sets'), String(week.sets));
 
     // The week-on-week change only appears when there is a previous week to
     // compare against. "−100%" against a rest week is noise dressed as a signal.
@@ -611,18 +628,18 @@ function renderRoster() {
       const change = prior.volume ? ((week.volume - prior.volume) / prior.volume) * 100 : null;
       const arrow = change === null ? ''
         : ` (${change >= 0 ? '+' : '−'}${Math.abs(Math.round(change))}%)`;
-      metric('volume' + arrow, weightText(week.volume, unit));
+      metric(t('volume') + arrow, weightText(week.volume, unit));
     }
 
     if (week.kcalAvg != null) {
       const goal = client.goal ? client.goal.calories : null;
       const off = goal ? Math.round(((week.kcalAvg - goal) / goal) * 100) : null;
-      metric('kcal/day' + (off === null ? '' : ` (${off >= 0 ? '+' : '−'}${Math.abs(off)}%)`),
+      metric(t('kcal/day') + (off === null ? '' : ` (${off >= 0 ? '+' : '−'}${Math.abs(off)}%)`),
         num(week.kcalAvg));
     }
 
     if (week.proteinHitRate != null) {
-      metric('protein days on target',
+      metric(t('protein days on target'),
         `${Math.round(week.proteinHitRate * 100)}%`,
         week.proteinHitRate < 0.6 ? 'under' : null);
     }
@@ -811,7 +828,7 @@ function openStreetsSheet(box, opts) {
     run.box.innerHTML = '';
     run.bar = null;
     const card = el('div', 'card streets-sheet');
-    card.appendChild(el('strong', 'cardtitle', words.title));
+    card.appendChild(el('strong', 'cardtitle', t(words.title)));
     card.appendChild(el('p', null, opts.name));
     run.box.appendChild(card);
     return card;
@@ -829,21 +846,21 @@ function openStreetsSheet(box, opts) {
   run.paint = () => {
     const card = frame();
     if (run.state === 'busy') {
-      card.appendChild(el('p', null, words.downloading));
+      card.appendChild(el('p', null, t(words.downloading)));
       run.bar = el('progress');
       run.bar.max = run.total || 1;
       run.bar.value = run.done;
       card.appendChild(run.bar);
-      buttons(card, [words.cancel, 'ghost', () => run.controller.abort()]);
+      buttons(card, [t(words.cancel), 'ghost', () => run.controller.abort()]);
     } else if (run.state === 'failed') {
-      card.appendChild(el('p', null, words.failure));
-      buttons(card, [words.tryAgain, null, start], [words.cancel, 'ghost', close]);
+      card.appendChild(el('p', null, t(words.failure)));
+      buttons(card, [t(words.tryAgain), null, start], [t(words.cancel), 'ghost', close]);
     } else {
-      card.appendChild(el('p', null, LiftMap.sizeText(opts.plan.estimatedBytes)));
-      card.appendChild(el('p', 'muted small', words.source));
-      card.appendChild(el('p', 'muted small', words.serverLearns));
+      card.appendChild(el('p', null, mapSizeText(opts.plan.estimatedBytes)));
+      card.appendChild(el('p', 'muted small', t(words.source)));
+      card.appendChild(el('p', 'muted small', t(words.serverLearns)));
       if (opts.note) card.appendChild(el('p', 'muted small', opts.note));
-      buttons(card, [words.download, null, start], [words.cancel, 'ghost', close]);
+      buttons(card, [t(words.download), null, start], [t(words.cancel), 'ghost', close]);
     }
   };
 
@@ -875,6 +892,13 @@ function openStreetsSheet(box, opts) {
   run.paint();
 }
 
+/** The kit's "About 24.8 MB" (map/map.js, pinned, so its words are English):
+ *  the size kept as the kit wrote it, the words around it translated. */
+function mapSizeText(bytes) {
+  const text = LiftMap.sizeText(bytes);
+  return text.startsWith('About ') ? t('About {size}', { size: text.slice('About '.length) }) : text;
+}
+
 /** Puts a running or failed sheet back after the page was drawn again; false when there is none. */
 function resumeStreetsSheet(key, box) {
   const run = streetRuns.get(key);
@@ -900,11 +924,11 @@ function renderStreetsOffer(box, client, points) {
   });
   if (choice === 'sheet') { resumeStreetsSheet(key, box); return; }
   if (choice !== 'button') return;
-  const button = el('button', 'ghost wide', LiftMap.copy.forThisRoute);
+  const button = el('button', 'ghost wide', t(LiftMap.copy.forThisRoute));
   button.onclick = () => openStreetsSheet(box, {
     plan: LiftMap.planForRoute(bounds),
-    name: `${client.name}'s route`,
-    note: "This asks for the area around your client's route.",
+    name: t("{name}'s route", { name: client.name }),
+    note: t("This asks for the area around your client's route."),
     key,
     onClose: (where) => renderStreetsOffer(where, client, points),
   });
@@ -919,7 +943,7 @@ function renderMaps() {
   if (list.querySelector('[data-sheet]')) return; // a download is on screen; it redraws when it ends
   const words = LiftMap.copy;
   list.innerHTML = '';
-  $('#maps-footer').textContent = words.mapsFooter;
+  $('#maps-footer').textContent = t(words.mapsFooter);
 
   const row = (area, detail, actions) => {
     const box = el('div', 'maps-row');
@@ -936,7 +960,7 @@ function renderMaps() {
     bar.appendChild(b);
   };
   const remove = (area) => {
-    if (!confirm(`${words.deleteTitle(area.name)}\n\n${words.deleteMessage}`)) return;
+    if (!confirm(`${t('Delete {name}?', { name: area.name })}\n\n${t(words.deleteMessage)}`)) return;
     LiftMap.deleteArea(area.id).then(renderMaps, renderMaps);
   };
   // A sheet takes the row's place; the sheet's own close redraws the list.
@@ -951,15 +975,15 @@ function renderMaps() {
 
   const finished = LiftMap.areas();
   finished.forEach((area) => row(area, LiftMap.detailLine(area), (bar) => {
-    act(bar, words.update, 'ghost', () => sheet(area, { onDone: () => LiftMap.deleteArea(area.id) }));
-    act(bar, words.delete, 'ghost', () => remove(area));
+    act(bar, t(words.update), 'ghost', () => sheet(area, { onDone: () => LiftMap.deleteArea(area.id) }));
+    act(bar, t(words.delete), 'ghost', () => remove(area));
   }));
-  LiftMap.unfinishedAreas().forEach((area) => row(area, words.notFinished, (bar) => {
-    act(bar, words.tryAgain, 'ghost', () => sheet(area, { areaId: area.id }));
-    act(bar, words.delete, 'ghost', () => remove(area));
+  LiftMap.unfinishedAreas().forEach((area) => row(area, t(words.notFinished), (bar) => {
+    act(bar, t(words.tryAgain), 'ghost', () => sheet(area, { areaId: area.id }));
+    act(bar, t(words.delete), 'ghost', () => remove(area));
   }));
   if (!finished.length && !LiftMap.unfinishedAreas().length) {
-    list.appendChild(el('p', 'muted', words.noStreets));
+    list.appendChild(el('p', 'muted', t(words.noStreets)));
   }
 }
 if (hasStreetMaps) window.addEventListener('liftmap:changed', renderMaps);
@@ -994,20 +1018,20 @@ function renderOutdoor(client, unit) {
 
   if (route) {
     const card = el('div', 'card');
-    card.appendChild(el('strong', 'cardtitle', 'Last route'));
+    card.appendChild(el('strong', 'cardtitle', t('Last route')));
     const holder = el('div', 'routemap');
     card.appendChild(holder);
     const line = el('div', 'routeline');
-    line.appendChild(el('span', null, CoachRoute.typeLabel(route.type)));
-    line.appendChild(el('span', 'muted', new Date(route.startedAt).toLocaleDateString(undefined,
+    line.appendChild(el('span', null, t(CoachRoute.typeLabel(route.type))));
+    line.appendChild(el('span', 'muted', new Date(route.startedAt).toLocaleDateString(CoachI18n.dateLocale(),
       { weekday: 'short', month: 'short', day: 'numeric' })));
     card.appendChild(line);
     outdoorStats(card, [
-      ['Distance', CoachRoute.distanceText(route.distanceM, du)],
-      ['Time', route.durationSec != null ? CoachRoute.durationText(route.durationSec) : '—'],
-      ['Pace', CoachRoute.activityPace(route.distanceM, route.durationSec, du) || '—'],
+      [t('Distance'), CoachRoute.distanceText(route.distanceM, du)],
+      [t('Time'), route.durationSec != null ? CoachRoute.durationText(route.durationSec) : '—'],
+      [t('Pace'), CoachRoute.activityPace(route.distanceM, route.durationSec, du) || '—'],
     ]);
-    card.appendChild(el('p', 'muted small', 'The first and last 200 m are left off by the client\'s app.'));
+    card.appendChild(el('p', 'muted small', t('The first and last 200 m are left off by the client\'s app.')));
     const offer = el('div', 'streets-offer');
     card.appendChild(offer);
     renderStreetsOffer(offer, client, route.points);
@@ -1020,14 +1044,14 @@ function renderOutdoor(client, unit) {
 
   if (bests) {
     const card = el('div', 'card');
-    card.appendChild(el('strong', 'cardtitle', 'Personal bests'));
+    card.appendChild(el('strong', 'cardtitle', t('Personal bests')));
     bests.forEach((b) => {
       card.appendChild(el('div', 'besthead',
-        `${CoachRoute.typeLabel(b.type)} · ${b.count} ${b.count === 1 ? 'activity' : 'activities'}`));
+        `${t(CoachRoute.typeLabel(b.type))} · ${tn(b.count, '{n} activity', '{n} activities')}`));
       outdoorStats(card, [
-        ['Farthest', b.farthestM != null ? CoachRoute.distanceText(b.farthestM, du) : '—'],
-        ['Longest', b.longestSec != null ? CoachRoute.durationText(b.longestSec) : '—'],
-        ['Fastest pace', b.fastestSecPerKm != null ? CoachRoute.paceText(b.fastestSecPerKm, du) : '—'],
+        [t('Farthest'), b.farthestM != null ? CoachRoute.distanceText(b.farthestM, du) : '—'],
+        [t('Longest'), b.longestSec != null ? CoachRoute.durationText(b.longestSec) : '—'],
+        [t('Fastest pace'), b.fastestSecPerKm != null ? CoachRoute.paceText(b.fastestSecPerKm, du) : '—'],
       ]);
     });
     node.appendChild(card);
@@ -1035,11 +1059,11 @@ function renderOutdoor(client, unit) {
 
   if (recent.length) {
     const card = el('div', 'card');
-    card.appendChild(el('strong', 'cardtitle', 'Recent'));
+    card.appendChild(el('strong', 'cardtitle', t('Recent')));
     recent.slice(0, 10).forEach((key) => {
       client.days[key].outdoor.forEach((a) => {
         const row = el('div', 'statline');
-        row.appendChild(el('span', null, `${shortDate(key)} · ${CoachRoute.typeLabel(a.type)}`));
+        row.appendChild(el('span', null, `${shortDate(key)} · ${t(CoachRoute.typeLabel(a.type))}`));
         row.appendChild(el('span', 'muted',
           `${CoachRoute.distanceText(a.distanceM, du)} · ${a.durationSec != null ? CoachRoute.durationText(a.durationSec) : '—'}`));
         card.appendChild(row);
@@ -1068,22 +1092,23 @@ function renderClientHead(client, unit) {
 
   const last = lastLogged(client);
   card.appendChild(el('p', 'muted',
-    (last ? `Last logged ${agoLabel(last)}. ` : 'Nothing logged yet. ')
-    + `History ${shortDate(client.coverage[0])} – ${shortDate(client.coverage[1])}.`));
+    (last ? t('Last logged {ago}.', { ago: agoLabel(last) }) + ' ' : t('Nothing logged yet.') + ' ')
+    + t('History {from} – {to}.', { from: shortDate(client.coverage[0]), to: shortDate(client.coverage[1]) })));
 
   const week = windowStats(client, 7);
   const month = windowStats(client, 28);
   const summary = el('div');
-  statline(summary, 'Sessions', `${week.sessions} this week · ${month.sessions} in 4 weeks`);
-  statline(summary, 'Working sets', `${week.sets} this week · ${month.sets} in 4 weeks`);
-  statline(summary, 'Volume', `${weightText(week.volume, unit)} this week`);
-  if (month.stepsAvg != null) statline(summary, 'Steps', `${num(month.stepsAvg)} a day`);
+  statline(summary, t('Sessions'), t('{week} this week · {month} in 4 weeks', { week: week.sessions, month: month.sessions }));
+  statline(summary, t('Working sets'), t('{week} this week · {month} in 4 weeks', { week: week.sets, month: month.sets }));
+  statline(summary, t('Volume'), t('{amount} this week', { amount: weightText(week.volume, unit) }));
+  if (month.stepsAvg != null) statline(summary, t('Steps'), t('{n} a day', { n: num(month.stepsAvg) }));
   card.appendChild(summary);
 
   if (client.goal) {
     const goal = client.goal;
     card.appendChild(el('p', 'muted',
-      `Goal ${num(goal.calories)} kcal · ${goal.proteinG}p / ${goal.fatG}f / ${goal.carbsG}c`));
+      t('Goal {kcal} kcal · {protein}p / {fat}f / {carbs}c',
+        { kcal: num(goal.calories), protein: goal.proteinG, fat: goal.fatG, carbs: goal.carbsG })));
   }
 
   head.appendChild(card);
@@ -1096,7 +1121,7 @@ function renderWeeks(client, unit) {
     w.sessions || w.foodDays);
 
   if (!weeks.length) {
-    node.appendChild(el('p', 'muted', 'Nothing logged in the last eight weeks.'));
+    node.appendChild(el('p', 'muted', t('Nothing logged in the last eight weeks.')));
     return;
   }
 
@@ -1118,9 +1143,9 @@ function renderWeeks(client, unit) {
     w.foodDays ? `${w.foodDays}/7` : null,
   ]);
 
-  const headers = ['Week', 'Sess', 'Sets', `Vol ${unit}`, 'kcal', 'Prot'];
-  if (anySteps) headers.push('Steps');
-  headers.push('Logged');
+  const headers = [t('Week'), t('Sess'), t('Sets'), t('Vol {unit}', { unit }), 'kcal', t('Prot')];
+  if (anySteps) headers.push(t('Steps'));
+  headers.push(t('Logged'));
 
   table(node, headers, rows);
 }
@@ -1128,7 +1153,7 @@ function renderWeeks(client, unit) {
 function renderVolumeChart(client, unit) {
   const weeks = weeklyBuckets(client, 12);
   const series = [
-    { label: `Weekly volume (${unit})`, color: CHART.volume,
+    { label: t('Weekly volume ({unit})', { unit }), color: CHART.volume,
       values: weeks.map((w) => (w.sessions ? Math.round(fromLb(w.volume, unit)) : null)) },
   ];
   drawChart($('#chart-volume'), series, weeks.map((w) => w.end));
@@ -1152,29 +1177,29 @@ function renderFuel(client) {
 
   const month = windowStats(client, 28);
   if (month.foodDays) {
-    statline(stats, 'Days logged', `${month.foodDays} of the last 28`);
-    statline(stats, 'Calories', goal
-      ? `${num(month.kcalAvg)} a day vs ${num(goal.calories)} target`
-      : `${num(month.kcalAvg)} a day`);
-    statline(stats, 'Protein', goal
-      ? `${month.proteinAvg} g vs ${goal.proteinG} g target`
-      : `${month.proteinAvg} g a day`);
+    statline(stats, t('Days logged'), t('{n} of the last 28', { n: month.foodDays }));
+    statline(stats, t('Calories'), goal
+      ? t('{n} a day vs {goal} target', { n: num(month.kcalAvg), goal: num(goal.calories) })
+      : t('{n} a day', { n: num(month.kcalAvg) }));
+    statline(stats, t('Protein'), goal
+      ? t('{n} g vs {goal} g target', { n: month.proteinAvg, goal: goal.proteinG })
+      : t('{n} g a day', { n: month.proteinAvg }));
     if (month.proteinHitRate != null) {
-      statline(stats, 'Protein on target',
-        `${Math.round(month.proteinHitRate * 100)}% of logged days`);
+      statline(stats, t('Protein on target'),
+        t('{pct}% of logged days', { pct: Math.round(month.proteinHitRate * 100) }));
     }
   } else {
-    stats.appendChild(el('p', 'muted', 'No food logged in the last four weeks.'));
+    stats.appendChild(el('p', 'muted', t('No food logged in the last four weeks.')));
   }
 
   renderNutrientDetails(client, stats);
 
   const series = [
-    { label: 'Calories', color: CHART.calories, values: kcal },
-    { label: 'Protein (g)', color: CHART.protein, values: protein },
+    { label: t('Calories'), color: CHART.calories, values: kcal },
+    { label: t('Protein (g)'), color: CHART.protein, values: protein },
   ];
   if (goal) {
-    series.push({ label: 'Calorie target', color: CHART.goal, dashed: true,
+    series.push({ label: t('Calorie target'), color: CHART.goal, dashed: true,
       values: days.map(() => goal.calories) });
   }
   drawChart($('#chart-fuel'), series, days);
@@ -1192,14 +1217,14 @@ function renderNutrientDetails(client, parent) {
   };
   const latest = dayKeys(client).filter((k) => client.days[k].nutrientTotals).pop();
   if (latest) {
-    block(`Latest day recorded, ${shortDate(latest)}`,
+    block(t('Latest day recorded, {date}', { date: shortDate(latest) }),
       CoachNutrients.dayLines(client.days[latest].nutrientTotals));
   }
   const windowTotals = (span) => lastNDays(span)
     .map((k) => client.days[k] && client.days[k].nutrientTotals);
-  block('Last 7 days, average',
+  block(t('Last 7 days, average'),
     CoachNutrients.averages(windowTotals(7)).map((a) => CoachNutrients.averageLine(a)));
-  block('Last 4 weeks, average',
+  block(t('Last 4 weeks, average'),
     CoachNutrients.averages(windowTotals(28)).map((a) => CoachNutrients.averageLine(a)));
 }
 
@@ -1210,8 +1235,8 @@ function renderBodyweight(client, unit) {
 
   if (series.length < 2) {
     node.appendChild(el('p', 'muted', series.length
-      ? `One reading: ${weightText(series[0].lb, unit)}. Trend needs a second.`
-      : 'No bodyweight logged.'));
+      ? t('One reading: {weight}. Trend needs a second.', { weight: weightText(series[0].lb, unit) })
+      : t('No bodyweight logged.')));
     return;
   }
 
@@ -1221,9 +1246,9 @@ function renderBodyweight(client, unit) {
   const change = fromLb(latest.lb - baseline.lb, unit);
   const delta = deltaText(change, unit, true);
 
-  statline(node, 'Now', `${weightText(latest.lb, unit)} on ${shortDate(latest.key)}`);
+  statline(node, t('Now'), t('{weight} on {date}', { weight: weightText(latest.lb, unit), date: shortDate(latest.key) }));
   const row = el('div', 'statline');
-  row.appendChild(el('span', null, `Since ${shortDate(baseline.key)}`));
+  row.appendChild(el('span', null, t('Since {date}', { date: shortDate(baseline.key) })));
   row.appendChild(el('span', 'delta ' + delta.cls, delta.text));
   node.appendChild(row);
 
@@ -1232,7 +1257,7 @@ function renderBodyweight(client, unit) {
   node.appendChild(canvas);
   const keys = series.map((p) => p.key);
   drawChart(canvas, [{
-    label: 'Bodyweight', color: CHART.weight, zoom: true,
+    label: t('Bodyweight'), color: CHART.weight, zoom: true,
     values: series.map((p) => fromLb(p.lb, unit)),
   }], keys);
 }
@@ -1257,7 +1282,7 @@ function renderLifts(client, unit) {
 
   const lifts = exerciseIndex(client);
   if (!lifts.length) {
-    card.appendChild(el('p', 'muted', 'No training logged yet.'));
+    card.appendChild(el('p', 'muted', t('No training logged yet.')));
     return;
   }
   if (!lifts.some((l) => l.id === openLiftId)) openLiftId = lifts[0].id;
@@ -1308,8 +1333,9 @@ function renderLifts(client, unit) {
     const first = withE1rm[0], last = withE1rm[withE1rm.length - 1];
     const delta = deltaText(fromLb(last.e1rm - first.e1rm, unit), unit);
     const row = el('div', 'statline');
-    row.appendChild(el('span', null,
-      `${sided ? s.label + ' e' : 'E'}stimated 1RM since ${shortDate(first.key)}`));
+    row.appendChild(el('span', null, sided
+      ? t('{side} estimated 1RM since {date}', { side: s.label, date: shortDate(first.key) })
+      : t('Estimated 1RM since {date}', { date: shortDate(first.key) })));
     row.appendChild(el('span', 'delta ' + delta.cls, delta.text));
     card.appendChild(row);
   });
@@ -1323,7 +1349,7 @@ function renderLifts(client, unit) {
     const result = CoachSides.imbalance(
       left.points.map((p) => p.e1rm), right.points.map((p) => p.e1rm));
     const lines = CoachSides.imbalanceLines(result);
-    statline(card, 'Imbalance', lines.headline);
+    statline(card, t('Imbalance'), lines.headline);
     card.appendChild(el('p', 'muted', lines.detail));
   }
 
@@ -1332,9 +1358,10 @@ function renderLifts(client, unit) {
     .sort((a, b) => b.top.weightLb - a.top.weightLb)[0];
   if (best) {
     const mark = CoachSides.label(best.side);
-    statline(card, 'Heaviest set',
-      `${weightText(best.top.weightLb, unit)} × ${best.top.reps}${mark ? ' ' + mark : ''}`
-      + ` on ${shortDate(best.key)}`);
+    statline(card, t('Heaviest set'), t('{set} on {date}', {
+      set: `${weightText(best.top.weightLb, unit)} × ${best.top.reps}${mark ? ' ' + mark : ''}`,
+      date: shortDate(best.key),
+    }));
   }
 
   // One x-axis for every series, so the two limbs line up session for session
@@ -1383,7 +1410,7 @@ function renderLifts(client, unit) {
       p.e1rm ? num(fromLb(p.e1rm, unit)) : null,
     ]);
   const wrap = el('div', 'scroll-x');
-  table(wrap, ['Date', ...(sided ? ['Side'] : []), 'Sets', 'Top set', `e1RM ${unit}`], recent);
+  table(wrap, [t('Date'), ...(sided ? [t('Side')] : []), t('Sets'), t('Top set'), `e1RM ${unit}`], recent);
   card.appendChild(wrap);
 }
 
@@ -1393,7 +1420,7 @@ function setText(set, unit) {
   if (set.weightLb != null && set.reps != null) {
     bits.push(`${num(fromLb(set.weightLb, unit))} × ${set.reps}`);
   } else if (set.reps != null) {
-    bits.push(`${set.reps} reps`);
+    bits.push(t('{n} reps', { n: set.reps }));
   } else if (set.weightLb != null) {
     bits.push(weightText(set.weightLb, unit));
   }
@@ -1412,7 +1439,7 @@ function setText(set, unit) {
   }
   // "@8", or "RIR 2" when the coach reads effort as RIR (effort.js).
   if (set.rpe != null) bits.push(CoachEffort.inline(set.rpe, CoachEffort.scale()));
-  if (set.warmup) bits.push('warm-up');
+  if (set.warmup) bits.push(t('warm-up'));
   return bits.join(' · ') || '—';
 }
 
@@ -1501,7 +1528,7 @@ function bookedExercise(parent, ex) {
 function bookedAlsoLogged(parent, list) {
   if (!list.length) return;
   const block = el('div', 'exercise');
-  block.appendChild(el('h3', null, 'Also logged'));
+  block.appendChild(el('h3', null, t('Also logged')));
   list.forEach((ex) => saidLine(block, 'setline', ex.text, ex.spoken));
   parent.appendChild(block);
 }
@@ -1518,7 +1545,7 @@ function bookedAlsoLogged(parent, list) {
 function bookedMeals(parent, day) {
   if (!day.meals.length) return;
   const block = el('div', 'exercise');
-  block.appendChild(el('h3', null, 'Meals'));
+  block.appendChild(el('h3', null, t('Meals')));
   if (day.foodContext) {
     saidLine(block, 'setline muted', day.foodContext, day.spokenFoodContext);
   }
@@ -1588,8 +1615,8 @@ function renderBooked(client, unit) {
   heading.classList.remove('hidden');
   // By lift is about lifts. A send that booked only meals has none, so the
   // chip would open an empty card -- one mode is no choice, so no chips.
-  const modeList = [{ label: 'By day', v: 'day' }];
-  if (result.byLift.length) modeList.push({ label: 'By lift', v: 'lift' });
+  const modeList = [{ label: t('By day'), v: 'day' }];
+  if (result.byLift.length) modeList.push({ label: t('By lift'), v: 'lift' });
   const mode = result.byLift.length ? bookedMode : 'day';
   if (modeList.length > 1) {
     modes.classList.remove('hidden');
@@ -1651,7 +1678,7 @@ function renderSessions(client, unit) {
   const keys = dayKeys(client).filter((k) =>
     hasTraining(client.days[k]) || hasFood(client.days[k]) || hasOutdoor(client.days[k]));
   if (!keys.length) {
-    node.appendChild(el('p', 'muted', 'Nothing logged yet.'));
+    node.appendChild(el('p', 'muted', t('Nothing logged yet.')));
     return;
   }
 
@@ -1663,10 +1690,10 @@ function renderSessions(client, unit) {
     left.appendChild(el('div', null,
       `${shortDate(key)}${day.name ? ' · ' + day.name : ''}`));
     const parts = [];
-    if (hasTraining(day)) parts.push(`${daySets(day)} sets · ${weightText(dayVolume(day), unit)}`);
-    if (hasFood(day)) parts.push(`${num(day.foodTotals.calories)} kcal · ${day.foodTotals.proteinG}g protein`);
+    if (hasTraining(day)) parts.push(t('{n} sets · {volume}', { n: daySets(day), volume: weightText(dayVolume(day), unit) }));
+    if (hasFood(day)) parts.push(t('{kcal} kcal · {protein}g protein', { kcal: num(day.foodTotals.calories), protein: day.foodTotals.proteinG }));
     if (hasOutdoor(day)) {
-      parts.push(day.outdoor.map((a) => `${CoachRoute.typeLabel(a.type)} ${CoachRoute.distanceText(a.distanceM, CoachRoute.distanceUnit(unit))}`).join(', '));
+      parts.push(day.outdoor.map((a) => `${t(CoachRoute.typeLabel(a.type))} ${CoachRoute.distanceText(a.distanceM, CoachRoute.distanceUnit(unit))}`).join(', '));
     }
     left.appendChild(el('div', 'muted', parts.join('  ·  ')));
     summary.appendChild(left);
@@ -1696,14 +1723,16 @@ function renderSessions(client, unit) {
 
     if (day.food && day.food.length) {
       const block = el('div', 'exercise');
-      block.appendChild(el('h3', null, 'Food'));
+      block.appendChild(el('h3', null, t('Food')));
       day.food.forEach((entry) => {
         const line = el('div', 'setline');
         line.appendChild(el('b', null, entry.name));
-        line.appendChild(document.createTextNode(
-          ` — ${num(entry.calories * entry.servings)} kcal, `
-          + `${Math.round(entry.proteinG * entry.servings)}g protein`
-          + (entry.meal ? ` · ${entry.meal}` : '')));
+        line.appendChild(document.createTextNode(' — '
+          + t('{kcal} kcal, {protein}g protein', {
+            kcal: num(entry.calories * entry.servings),
+            protein: Math.round(entry.proteinG * entry.servings),
+          })
+          + (entry.meal ? ` · ${t(entry.meal)}` : '')));
         block.appendChild(line);
         const detail = CoachNutrients.foodLine(entry);
         if (detail) block.appendChild(el('div', 'setline muted', detail));
@@ -1712,17 +1741,20 @@ function renderSessions(client, unit) {
       body.appendChild(block);
     } else if (hasFood(day)) {
       const block = el('div', 'exercise');
-      block.appendChild(el('h3', null, 'Food'));
-      const t = day.foodTotals;
+      block.appendChild(el('h3', null, t('Food')));
+      const totals = day.foodTotals;
       block.appendChild(el('div', 'setline',
-        `${num(t.calories)} kcal · ${t.proteinG}p / ${t.fatG}f / ${t.carbsG}c / ${t.fiberG} fiber`));
+        t('{kcal} kcal · {protein}p / {fat}f / {carbs}c / {fiber} fiber', {
+          kcal: num(totals.calories), protein: totals.proteinG, fat: totals.fatG,
+          carbs: totals.carbsG, fiber: totals.fiberG,
+        })));
       nutrientLines(block);
       block.appendChild(el('p', 'muted',
-        'Daily totals only — ask them to switch on itemized food in LIFT if you want the detail.'));
+        t('Daily totals only — ask them to switch on itemized food in LIFT if you want the detail.')));
       body.appendChild(block);
     }
 
-    if (day.steps != null) body.appendChild(el('p', 'muted', `${num(day.steps)} steps`));
+    if (day.steps != null) body.appendChild(el('p', 'muted', t('{n} steps', { n: num(day.steps) })));
 
     details.appendChild(body);
     node.appendChild(details);
@@ -1732,23 +1764,22 @@ function renderSessions(client, unit) {
 /* ---------------- connect ---------------- */
 
 function inviteText() {
-  const name = settings.name.trim() || 'your coach';
-  const email = settings.email.trim() || '<your email address>';
-  return [
-    `Hi — I use LIFT to keep an eye on your training and eating between sessions.`,
-    ``,
-    `One-time setup, takes a minute:`,
-    `1. Open LIFT and go to Settings.`,
-    `2. Under "Coach", put in ${email} and tap Save.`,
-    ``,
-    `From then on, whenever you want me to look at your training:`,
-    `tap "Send to Coach" on the home screen, then hit Send when your`,
-    `email opens. It fills itself in — there is nothing to type or attach.`,
-    ``,
-    `Once a week is plenty.`,
-    ``,
-    `— ${name}`,
-  ].join('\n');
+  const name = settings.name.trim() || t('your coach');
+  const email = settings.email.trim() || t('<your email address>');
+  // One string, line breaks and all, so a translation can rewrap it.
+  return t('Hi — I use LIFT to keep an eye on your training and eating between sessions.\n'
+    + '\n'
+    + 'One-time setup, takes a minute:\n'
+    + '1. Open LIFT and go to Settings.\n'
+    + '2. Under "Coach", put in {email} and tap Save.\n'
+    + '\n'
+    + 'From then on, whenever you want me to look at your training:\n'
+    + 'tap "Send to Coach" on the home screen, then hit Send when your\n'
+    + 'email opens. It fills itself in — there is nothing to type or attach.\n'
+    + '\n'
+    + 'Once a week is plenty.\n'
+    + '\n'
+    + '— {name}', { name, email });
 }
 
 function renderConnect() {
@@ -1776,12 +1807,14 @@ function renderConnect() {
   const workoutCount = stored(TRAIN_KEY.workouts).length;
   const library = recipeCount + workoutCount;
   $('#storage-note').textContent = clients.length || library
-    ? `${clients.length} ${clients.length === 1 ? 'client' : 'clients'}, `
-      + `${recipeCount} ${recipeCount === 1 ? 'recipe' : 'recipes'} and `
-      + `${workoutCount} ${workoutCount === 1 ? 'workout' : 'workouts'} `
-      + `stored here, ${(bytes / 1024).toFixed(0)} KB. This lives in this `
-      + `browser only — clearing site data wipes it, so keep a backup.`
-    : 'Nothing stored yet.';
+    ? t('{clients}, {recipes} and {workouts} stored here, {kb} KB. This lives in this '
+      + 'browser only — clearing site data wipes it, so keep a backup.', {
+      clients: tn(clients.length, '{n} client', '{n} clients'),
+      recipes: tn(recipeCount, '{n} recipe', '{n} recipes'),
+      workouts: tn(workoutCount, '{n} workout', '{n} workouts'),
+      kb: (bytes / 1024).toFixed(0),
+    })
+    : t('Nothing stored yet.');
 }
 
 /* ---------------- incoming link ---------------- */
@@ -1800,17 +1833,21 @@ function showIncoming(payload) {
 
   const dayCount = Object.keys(incoming.days).length;
   const trainingDays = Object.values(incoming.days).filter(hasTraining).length;
-  body.appendChild(el('p', null,
-    `Sent ${shortDate(incoming.coverage[0])} – ${shortDate(incoming.coverage[1])}: `
-    + `${dayCount} logged ${dayCount === 1 ? 'day' : 'days'}, `
-    + `${trainingDays} with training.`));
+  body.appendChild(el('p', null, tn(dayCount,
+    'Sent {from} – {to}: {n} logged day, {training} with training.',
+    'Sent {from} – {to}: {n} logged days, {training} with training.', {
+      from: shortDate(incoming.coverage[0]), to: shortDate(incoming.coverage[1]),
+      training: trainingDays,
+    })));
 
   body.appendChild(el('p', 'muted', existing
-    ? `Already on your roster — last heard from ${agoLabel(dateKey(new Date(existing.receivedAt)))}. `
-      + 'Days in this window will be replaced with what they just sent.'
-    : 'New client. They will be added to your roster.'));
+    ? t('Already on your roster — last heard from {ago}. '
+      + 'Days in this window will be replaced with what they just sent.',
+    { ago: agoLabel(dateKey(new Date(existing.receivedAt))) })
+    : t('New client. They will be added to your roster.')));
 
-  $('#incoming-save').textContent = existing ? 'Update ' + incoming.name.split(' ')[0] : 'Add to roster';
+  $('#incoming-save').textContent = existing
+    ? t('Update {name}', { name: incoming.name.split(' ')[0] }) : t('Add to roster');
   $('#incoming').classList.remove('hidden');
   window.scrollTo(0, 0);
 }
@@ -1818,14 +1855,14 @@ function showIncoming(payload) {
 function showLinkError(error) {
   const body = $('#incoming-body');
   body.innerHTML = '';
-  body.appendChild(el('p', 'big', "Couldn't read that link"));
+  body.appendChild(el('p', 'big', t("Couldn't read that link")));
   body.appendChild(el('p', null, error.message));
   body.appendChild(el('p', 'muted',
-    'Mail apps sometimes break long links across lines. Copying the link from '
+    t('Mail apps sometimes break long links across lines. Copying the link from '
     + 'the bottom of the email and pasting it into the box on the Roster tab '
-    + 'usually works.'));
+    + 'usually works.')));
   pending = null;
-  $('#incoming-save').textContent = 'Add to roster';
+  $('#incoming-save').textContent = t('Add to roster');
   $('#incoming').classList.remove('hidden');
 }
 
@@ -1907,10 +1944,10 @@ function saveBackup() {
  *  the restore message, empty when the file carried no library (v1). */
 function restoreLibrary(parsed) {
   const stores = [
-    ['recipes', recipes, 'recipe'],
-    ['plans', plans, 'planned meal'],
-    ['workouts', workouts, 'workout'],
-    ['sessions', sessions, 'scheduled session'],
+    ['recipes', recipes, (n) => tn(n, '{n} recipe', '{n} recipes')],
+    ['plans', plans, (n) => tn(n, '{n} planned meal', '{n} planned meals')],
+    ['workouts', workouts, (n) => tn(n, '{n} workout', '{n} workouts')],
+    ['sessions', sessions, (n) => tn(n, '{n} scheduled session', '{n} scheduled sessions')],
   ];
   const added = [];
   // Tags first: a recipe already here keeps its own and gains the file's,
@@ -1931,7 +1968,7 @@ function restoreLibrary(parsed) {
         n += 1;
       }
     });
-    if (n) added.push(`${n} ${noun}${n === 1 ? '' : 's'}`);
+    if (n) added.push(noun(n));
   });
   // Road picks: one list per client, so "merge by id" has nothing to key on.
   // A client this device already has picks for keeps them -- an older backup
@@ -1947,7 +1984,7 @@ function restoreLibrary(parsed) {
       roadPicks[clientId] = list;
       picked += list.length;
     });
-    if (picked) added.push(`${picked} road pick${picked === 1 ? '' : 's'}`);
+    if (picked) added.push(tn(picked, '{n} road pick', '{n} road picks'));
     save(COOK_KEY.roadPicks, roadPicks);
   }
 
@@ -1956,7 +1993,7 @@ function restoreLibrary(parsed) {
   // has no key at all and changes nothing.
   const sent = CoachPlanLog.mergeBackup(sentPlans, parsed.sentPlans);
   sentPlans = sent.rows;
-  if (sent.added) added.push(`${sent.added} sent plan${sent.added === 1 ? '' : 's'}`);
+  if (sent.added) added.push(tn(sent.added, '{n} sent plan', '{n} sent plans'));
   save(PLAN_KEY.sentPlans, sentPlans);
 
   // Shopping items merge by id and notes on (key, clientId), this device's
@@ -1974,14 +2011,14 @@ function restoreLibrary(parsed) {
   shoppingNotes = swept.notes;
   shoppingTicks = swept.ticks;
   saveShopping();
-  if (newItems) added.push(`${newItems} shopping item${newItems === 1 ? '' : 's'}`);
-  if (newNotes) added.push(`${newNotes} shopping note${newNotes === 1 ? '' : 's'}`);
+  if (newItems) added.push(tn(newItems, '{n} shopping item', '{n} shopping items'));
+  if (newNotes) added.push(tn(newNotes, '{n} shopping note', '{n} shopping notes'));
 
   save(COOK_KEY.recipes, recipes);
   save(COOK_KEY.plans, plans);
   save(TRAIN_KEY.workouts, workouts);
   save(TRAIN_KEY.sessions, sessions);
-  return added.length ? `, plus ${added.join(', ')}` : '';
+  return added.length ? t(', plus {list}', { list: added.join(', ') }) : '';
 }
 
 function loadBackup(file) {
@@ -2011,9 +2048,11 @@ function loadBackup(file) {
       // wiping what is on this device.
       const restored = restoreLibrary(parsed);
       render();
-      alert(`Restored ${parsed.clients.length} client(s)${restored}.`);
+      // English keeps its "client(s)", as it always read; Spanish gets a form.
+      alert(tn(parsed.clients.length, 'Restored {n} client(s){restored}.',
+        'Restored {n} client(s){restored}.', { restored }));
     } catch (e) {
-      alert("That file isn't a LIFT Coach backup.");
+      alert(t("That file isn't a LIFT Coach backup."));
     }
   };
   reader.readAsText(file);
@@ -2212,16 +2251,16 @@ $('#coach-email').oninput = (e) => {
 $('#invite-copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(inviteText());
-    $('#invite-copy').textContent = 'Copied';
-    setTimeout(() => { $('#invite-copy').textContent = 'Copy invite'; }, 1500);
+    $('#invite-copy').textContent = t('Copied');
+    setTimeout(() => { $('#invite-copy').textContent = t('Copy invite'); }, 1500);
   } catch (e) {
-    alert('Copying was blocked — select the text above and copy it by hand.');
+    alert(t('Copying was blocked — select the text above and copy it by hand.'));
   }
 };
 
 $('#invite-email').onclick = () => {
   const subject = encodeURIComponent(
-    `Sending me your training from LIFT${settings.name ? ' — ' + settings.name : ''}`);
+    t('Sending me your training from LIFT') + (settings.name ? ' — ' + settings.name : ''));
   location.href = `mailto:?subject=${subject}&body=${encodeURIComponent(inviteText())}`;
 };
 
@@ -2288,7 +2327,7 @@ if (initialHash) {
  * this renders the chips and redraws, because canvas charts are drawn with the
  * palette's colours at draw time and do not change by themselves. */
 function renderAppearance() {
-  const labels = { system: 'System', light: 'Light', dark: 'Dark' };
+  const labels = { system: t('System'), light: t('Light'), dark: t('Dark') };
   chipRow($('#appearance-mode'),
     LiftAppearance.CHOICES.map((v) => ({ label: labels[v], v })),
     (i) => i.v === LiftAppearance.get(),
@@ -2296,6 +2335,29 @@ function renderAppearance() {
 }
 LiftAppearance.onChange(() => { renderAppearance(); render(); });
 renderAppearance();
+
+/* ---------------- language ----------------
+ *
+ * System / English / Español, a setting of this browser (i18n.js), so a
+ * tester can read Coach in Spanish without changing their browser. Each
+ * language is named in itself, so either can be found from the other.
+ * Choosing one reloads the page: every screen is drawn in it from the start. */
+function renderLanguage() {
+  const labels = { system: t('System'), en: 'English', es: 'Español' };
+  chipRow($('#language-mode'),
+    CoachI18n.CHOICES.map((v) => ({ label: labels[v], v })),
+    (i) => i.v === CoachI18n.choice(),
+    (i) => { if (i.v !== CoachI18n.choice()) CoachI18n.set(i.v); });
+}
+renderLanguage();
+// The first Spanish load draws English while the table arrives; it is drawn
+// again here once it has. Every later load reads the table before app.js runs.
+CoachI18n.onChange(() => {
+  renderAppearance();
+  renderLanguage();
+  renderIngredientSources();
+  render();
+});
 
 /* ---------------- effort ----------------
  *
@@ -2580,7 +2642,7 @@ function openSendPanel(title, describe, build) {
 
   const note = $('#send-one-note');
   if (!clients.length) {
-    note.textContent = 'No clients yet. A plan is addressed to one person, so add a client first.';
+    note.textContent = t('No clients yet. A plan is addressed to one person, so add a client first.');
     $('#send-one-copy').disabled = true;
     $('#send-one-mail').disabled = true;
   } else {
@@ -2594,10 +2656,10 @@ function openSendPanel(title, describe, build) {
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      $('#send-one-copy').textContent = 'Copied';
-      setTimeout(() => { $('#send-one-copy').textContent = 'Copy link'; }, 1500);
+      $('#send-one-copy').textContent = t('Copied');
+      setTimeout(() => { $('#send-one-copy').textContent = t('Copy link'); }, 1500);
     } catch (e) {
-      alert('Copying was blocked by the browser.');
+      alert(t('Copying was blocked by the browser.'));
     }
   };
 
@@ -2605,12 +2667,13 @@ function openSendPanel(title, describe, build) {
     const link = await build(select.value);
     if (!link) return;
     const client = clients.find((c) => c.id === select.value);
-    const who = settings.name || 'your coach';
-    const subject = encodeURIComponent(`${title} from ${who}`);
-    const body = encodeURIComponent(
-      `${client ? client.name : 'Hi'},\n\n${describe}. Open this on your phone `
-      + `and LIFT will keep it for you.\n\n${link}\n\n`
-      + `Nothing in that link goes to a server.\n\n${who}\n`);
+    const who = settings.name || t('your coach');
+    const subject = encodeURIComponent(t('{title} from {who}', { title, who }));
+    const body = encodeURIComponent(t('{greeting},\n\n{what}. Open this on your phone '
+      + 'and LIFT will keep it for you.\n\n{link}\n\n'
+      + 'Nothing in that link goes to a server.\n\n{who}\n', {
+      greeting: client ? client.name : t('Hi'), what: describe, link, who,
+    }));
     location.href = `mailto:?subject=${subject}&body=${body}`;
   };
 
@@ -2655,7 +2718,7 @@ function recipeWeightGrams() {
  * relabelling the number, so 1200 g becomes 42.3 oz and never 1200 oz. */
 function renderRecipeWeightUnit() {
   chipRow($('#r-weight-mode'),
-    Object.values(RECIPE_WEIGHT_UNITS),
+    Object.values(RECIPE_WEIGHT_UNITS).map((u) => ({ ...u, label: t(u.label) })),
     (u) => u.key === recipeWeightUnit().key,
     (u) => {
       const before = recipeWeightGrams();
@@ -2664,7 +2727,7 @@ function renderRecipeWeightUnit() {
       if (before) $('#r-weight').value = roundOne(recipeWeightUnit().fromGrams(before));
       renderRecipeWeightUnit();
     });
-  $('#r-weight-label').textContent = `Total weight (${recipeWeightUnit().abbreviation})`;
+  $('#r-weight-label').textContent = t('Total weight ({unit})', { unit: recipeWeightUnit().abbreviation });
   renderRecipeWeightEach();
 }
 
@@ -2675,15 +2738,15 @@ function renderRecipeWeightEach() {
   const out = $('#r-weight-each');
   if (!grams || !(count > 0)) { out.textContent = ''; return; }
   const unit = recipeWeightUnit();
-  out.textContent = `${count} serving${count === 1 ? '' : 's'} \u00B7 `
-    + `${roundOne(unit.fromGrams(grams / count))} ${unit.abbreviation} each`;
+  out.textContent = tn(count, '{n} serving · {each} each', '{n} servings · {each} each',
+    { each: `${roundOne(unit.fromGrams(grams / count))} ${unit.abbreviation}` });
 }
 
 function renderCook() {
   chipRow($('#cook-sections'),
-    [{ label: 'Recipes', v: 'recipes' }, { label: 'Plan', v: 'plan' },
-     { label: 'Shopping', v: 'shopping' }, { label: 'Road', v: 'road' },
-     { label: 'Dough', v: 'dough' }],
+    [{ label: t('Recipes'), v: 'recipes' }, { label: t('Plan'), v: 'plan' },
+     { label: t('Shopping'), v: 'shopping' }, { label: t('Road'), v: 'road' },
+     { label: t('Dough'), v: 'dough' }],
     (i) => i.v === cookSection,
     (i) => {
       setCookSection(i.v);
@@ -2756,8 +2819,8 @@ function renderCookRecipes() {
 
   if (!recipes.length) {
     list.appendChild(cookEl('p', 'muted',
-      'No recipes yet. Write the ones you actually give clients — the plan and '
-      + 'their shopping list build themselves from here.'));
+      t('No recipes yet. Write the ones you actually give clients — the plan and '
+      + 'their shopping list build themselves from here.')));
     return;
   }
 
@@ -2768,7 +2831,7 @@ function renderCookRecipes() {
   recipeTagChip = LiftRecipeTags.selection(recipeTagChip, chips);
   $('#recipe-tags').classList.toggle('hidden', !chips.length);
   chipRow($('#recipe-tags'),
-    [{ label: 'All', v: null }].concat(chips.map((t) => ({ label: t, v: t }))),
+    [{ label: t('All'), v: null }].concat(chips.map((tag) => ({ label: tag, v: tag }))),
     (i) => i.v === recipeTagChip,
     (i) => { recipeTagChip = i.v; renderCookRecipes(); });
 
@@ -2787,14 +2850,14 @@ function renderCookRecipes() {
   $('#recipe-add-all').onclick = () => openAddAll(recipeTagChip, shown, $('#recipe-add-all'));
 
   if (!shown.length) {
-    list.appendChild(cookEl('p', 'muted', `No recipe matches "${query.trim()}".`));
+    list.appendChild(cookEl('p', 'muted', t('No recipe matches "{query}".', { query: query.trim() })));
     return;
   }
 
   shown.forEach((r) => {
     const card = cookEl('div', 'card');
     card.appendChild(cookEl('strong', null, r.name));
-    card.appendChild(cookEl('p', 'muted', servingsLabel(r.servings)));
+    card.appendChild(cookEl('p', 'muted', servingsText(r.servings)));
     const tags = recipeTags(r);
     if (tags.length) card.appendChild(cookEl('p', 'muted recipetags', tags.join(' · ')));
 
@@ -2803,16 +2866,16 @@ function renderCookRecipes() {
     // iPhone's card has it.
     card.appendChild(cookEl('p', 'muted', CoachRecipeNutrition.cardMacroLine(n, trimNum)));
     const detail = CoachNutrients.foodLine(n);
-    if (detail) card.appendChild(cookEl('p', 'muted', `${detail} a serving`));
+    if (detail) card.appendChild(cookEl('p', 'muted', t('{detail} a serving', { detail })));
 
     if ((r.ingredients || []).length) {
       card.appendChild(cookEl('p', 'muted',
-        `${r.ingredients.length} ingredient${r.ingredients.length === 1 ? '' : 's'}`));
+        tn(r.ingredients.length, '{n} ingredient', '{n} ingredients')));
     }
 
     // Cook mode: the recipe one step at a time, the screen held on.
-    const cook = cookEl('button', 'chip', 'Cook');
-    cook.setAttribute('aria-label', `Cook ${r.name}`);
+    const cook = cookEl('button', 'chip', t('Cook'));
+    cook.setAttribute('aria-label', t('Cook {name}', { name: r.name }));
     cook.onclick = (event) => {
       event.stopPropagation();
       openCookMode(r.id);
@@ -2822,8 +2885,8 @@ function renderCookRecipes() {
     // A click anywhere on the card still opens it; Edit is the same thing as
     // a real button, so a keyboard or switch can reach the form (and Delete,
     // which lives in it). The same pair the workout cards carry.
-    const edit = cookEl('button', 'chip', 'Edit');
-    edit.setAttribute('aria-label', `Edit ${r.name}`);
+    const edit = cookEl('button', 'chip', t('Edit'));
+    edit.setAttribute('aria-label', t('Edit {name}', { name: r.name }));
     edit.onclick = (event) => {
       event.stopPropagation();
       openRecipeForm(r.id);
@@ -2831,34 +2894,34 @@ function renderCookRecipes() {
     card.appendChild(edit);
 
     // A variation: a copy saved at once and opened in the editor.
-    const dup = cookEl('button', 'chip', 'Duplicate');
-    dup.setAttribute('aria-label', `Duplicate ${r.name}`);
+    const dup = cookEl('button', 'chip', t('Duplicate'));
+    dup.setAttribute('aria-label', t('Duplicate {name}', { name: r.name }));
     dup.onclick = (event) => {
       event.stopPropagation();
       duplicateRecipe(r.id);
     };
     card.appendChild(dup);
 
-    const send = cookEl('button', 'chip', 'Send');
+    const send = cookEl('button', 'chip', t('Send'));
     send.onclick = (event) => {
       event.stopPropagation();
-      openSendPanel(r.name, `The recipe "${r.name}"`,
+      openSendPanel(r.name, t('The recipe "{name}"', { name: r.name }),
         (clientId) => encodeLibrary(clientId, { recipeIds: [r.id] }));
     };
     card.appendChild(send);
 
     // The recipe as plain text: the share sheet, or paper. Neither is a send
     // and neither records anything.
-    const share = cookEl('button', 'chip', 'Share');
-    share.setAttribute('aria-label', `Share ${r.name}`);
+    const share = cookEl('button', 'chip', t('Share'));
+    share.setAttribute('aria-label', t('Share {name}', { name: r.name }));
     share.onclick = (event) => {
       event.stopPropagation();
       shareText(CoachDough.storedRecipeText(r), share);
     };
     card.appendChild(share);
 
-    const print = cookEl('button', 'chip', 'Print');
-    print.setAttribute('aria-label', `Print ${r.name}`);
+    const print = cookEl('button', 'chip', t('Print'));
+    print.setAttribute('aria-label', t('Print {name}', { name: r.name }));
     print.onclick = (event) => {
       event.stopPropagation();
       printText(r.name, CoachDough.storedRecipeText(r));
@@ -2867,15 +2930,15 @@ function renderCookRecipes() {
 
     // The recipe's ingredients onto a client's shopping list. A list is one
     // client's, so with no clients there is nowhere to put them.
-    const toList = cookEl('button', 'chip', 'Add ingredients to the list');
-    toList.setAttribute('aria-label', `Add ingredients of ${r.name} to the list`);
+    const toList = cookEl('button', 'chip', t('Add ingredients to the list'));
+    toList.setAttribute('aria-label', t('Add ingredients of {name} to the list', { name: r.name }));
     toList.disabled = !clients.length || !(r.ingredients || []).length;
     toList.onclick = (event) => {
       event.stopPropagation();
       openAddIngredients(r, toList);
     };
     card.appendChild(toList);
-    if (!clients.length) card.appendChild(cookEl('p', 'muted small', 'Add a client first.'));
+    if (!clients.length) card.appendChild(cookEl('p', 'muted small', t('Add a client first.')));
 
     card.onclick = () => openRecipeForm(r.id);
     list.appendChild(card);
@@ -2899,10 +2962,10 @@ async function shareText(text, button) {
   try {
     await navigator.clipboard.writeText(text);
     const label = button.textContent;
-    button.textContent = 'Copied';
+    button.textContent = t('Copied');
     setTimeout(() => { button.textContent = label; }, 1500);
   } catch (e) {
-    alert('Copying was blocked by the browser.');
+    alert(t('Copying was blocked by the browser.'));
   }
 }
 
@@ -2968,12 +3031,15 @@ function renderCookMode() {
   $('#cm-back').classList.toggle('hidden', !has);
   $('#cm-next').classList.toggle('hidden', !has);
   if (has) {
-    $('#cm-label').textContent = LiftCookMode.stepLabel(state);
+    // The kit's "Step 3 of 8" (cook/cook-mode.js, pinned, so English); in
+    // another language the same two numbers in the table's words.
+    $('#cm-label').textContent = CoachI18n.language() === 'en' ? LiftCookMode.stepLabel(state)
+      : t('Step {n} of {total}', { n: state.index + 1, total: state.steps.length });
     $('#cm-step').textContent = LiftCookMode.step(state);
     $('#cm-back').disabled = !LiftCookMode.canGoBack(state);
     $('#cm-next').disabled = !LiftCookMode.canGoNext(state);
   }
-  $('#cm-servings').textContent = servingsLabel(state.servings);
+  $('#cm-servings').textContent = servingsText(state.servings);
   $('#cm-fewer').disabled = state.servings <= 1;
   const list = $('#cm-ingredient-list');
   list.innerHTML = '';
@@ -3039,9 +3105,9 @@ function renderFormTags() {
     chip.appendChild(cookEl('span', null, tag));
     chip.appendChild(cookEl('span', null, '\u00d7'));
     chip.lastChild.setAttribute('aria-hidden', 'true');
-    chip.setAttribute('aria-label', `Remove ${tag}`);
+    chip.setAttribute('aria-label', t('Remove {name}', { name: tag }));
     chip.onclick = () => {
-      tagsDraft = tagsDraft.filter((t) => t !== tag);
+      tagsDraft = tagsDraft.filter((other) => other !== tag);
       renderFormTags();
     };
     box.appendChild(chip);
@@ -3056,9 +3122,9 @@ function renderTagSuggestions() {
   const list = $('#r-tag-suggestions');
   list.innerHTML = '';
   const chips = CoachRecipeTags.chips(recipes);
-  LiftRecipeTags.suggestions($('#r-tag-input').value, tagsDraft, chips).forEach((t) => {
+  LiftRecipeTags.suggestions($('#r-tag-input').value, tagsDraft, chips).forEach((tag) => {
     const o = document.createElement('option');
-    o.value = t;
+    o.value = tag;
     list.appendChild(o);
   });
 }
@@ -3308,7 +3374,7 @@ function fillSelect(select, items, value) {
     items.forEach((item) => {
       const o = document.createElement('option');
       o.value = item.id;
-      o.textContent = item.name;
+      o.textContent = t(item.name);
       select.appendChild(o);
     });
   }
@@ -3326,14 +3392,14 @@ function renderCookDough() {
   $('#dough-pieces').value = dough.pieces;
 
   chipRow($('#dough-unit'),
-    Object.values(RECIPE_WEIGHT_UNITS),
+    Object.values(RECIPE_WEIGHT_UNITS).map((u) => ({ ...u, label: t(u.label) })),
     (u) => u.key === recipeWeightUnit().key,
     (u) => {
       settings.recipeWeightUnit = u.key;
       save(KEY.settings, settings);
       renderCookDough();
     });
-  $('#dough-weight-label').textContent = `Piece weight (${doughUnit()})`;
+  $('#dough-weight-label').textContent = t('Piece weight ({unit})', { unit: doughUnit() });
   $('#dough-weight').value = CoachDough.roundText(
     doughUnit() === 'oz' ? CoachDough.ouncesFromGrams(dough.pieceGrams) : dough.pieceGrams, 2);
 
@@ -3365,7 +3431,7 @@ function renderDoughDiameters() {
 function renderDoughResult() {
   const unit = doughUnit();
   $('#dough-summary').textContent = CoachDough.summary(dough, unit);
-  $('#dough-amount-head').textContent = unit === 'oz' ? 'Ounces' : 'Grams';
+  $('#dough-amount-head').textContent = unit === 'oz' ? t('Ounces') : t('Grams');
   const body = $('#dough-table tbody');
   body.innerHTML = '';
   CoachDough.rows(dough).forEach((r) => {
@@ -3375,8 +3441,8 @@ function renderDoughResult() {
     tr.appendChild(cookEl('td', null, CoachDough.percentText(r.percent, r.isYeast)));
     body.appendChild(tr);
   });
-  $('#dough-ferment-line').textContent = CoachDough.FERMENTATIONS
-    .find((f) => f.id === dough.fermentation).line;
+  $('#dough-ferment-line').textContent = t(CoachDough.FERMENTATIONS
+    .find((f) => f.id === dough.fermentation).line);
 }
 
 $('#dough-style').onchange = () => {
@@ -3456,7 +3522,7 @@ function renderCookPlan() {
 
   if (!clients.length) {
     $('#plan-note').textContent =
-      'No clients yet. A plan is addressed to one person, so add a client first.';
+      t('No clients yet. A plan is addressed to one person, so add a client first.');
     $('#plan-days').innerHTML = '';
     $('#plan-send-card').classList.add('hidden');
     $('#fill-wrap').classList.add('hidden');
@@ -3497,10 +3563,10 @@ function renderCookPlan() {
   // still has something to send.
   const picked = picksFor(planClientId).length;
   $('#plan-note').textContent = recipes.length
-    ? 'Plans go to this client only. Their app refuses a plan addressed to anyone else.'
+    ? t('Plans go to this client only. Their app refuses a plan addressed to anyone else.')
     : (picked
-      ? 'No recipes yet. The road picks you marked still go in the link.'
-      : 'Write a recipe first — the plan is built from them.');
+      ? t('No recipes yet. The road picks you marked still go in the link.')
+      : t('Write a recipe first — the plan is built from them.'));
   $('#plan-send-card').classList.toggle('hidden', !recipes.length && !picked);
 
   const wrap = $('#plan-days');
@@ -3513,7 +3579,7 @@ function renderCookPlan() {
   // the rule and every string are plan-day-totals.js's.
   cookWeek().forEach((day) => {
     const card = cookEl('div', 'card');
-    card.appendChild(cookEl('strong', null, dayLabel(day)));
+    card.appendChild(cookEl('strong', null, dayWords(day)));
     const totals = CoachPlanDayTotals.dayLines(plans, planClient, day, recipeById);
     if (totals.length) {
       // Each " · " part stays whole when the line wraps, so "Fat 57 of 70 g"
@@ -3534,7 +3600,7 @@ function renderCookPlan() {
       const forSlot = plans.filter(
         (p) => p.clientId === planClientId && p.date === day && p.meal === meal);
       const row = cookEl('div', 'row planrow');
-      row.appendChild(cookEl('span', 'muted', meal.charAt(0) + meal.slice(1).toLowerCase()));
+      row.appendChild(cookEl('span', 'muted', mealWord(meal)));
 
       // Every slot takes a dragged meal, beside whatever is there. Only a
       // drag carrying a planned meal's id is accepted, and the slot under it
@@ -3558,7 +3624,7 @@ function renderCookPlan() {
       };
 
       if (!forSlot.length) {
-        const add = cookEl('button', 'chip', 'Add');
+        const add = cookEl('button', 'chip', t('Add'));
         add.onclick = () => addPlannedMeal(day, meal);
         row.appendChild(add);
       } else {
@@ -3567,7 +3633,7 @@ function renderCookPlan() {
           // them as one unit instead of stranding the button under the label.
           const line = cookEl('div', 'planmeal');
           line.appendChild(cookEl('span', null,
-            `${p.recipeName} · ${servingsLabel(p.servings)}`));
+            `${p.recipeName} · ${servingsText(p.servings)}`));
           // The drag carries the meal's id and nothing else, under a type
           // only this page reads.
           line.draggable = true;
@@ -3577,12 +3643,12 @@ function renderCookPlan() {
           };
           line.ondragend = () => document.querySelectorAll('.droptarget')
             .forEach((n) => n.classList.remove('droptarget'));
-          const mv = cookEl('button', 'chip', 'Move');
+          const mv = cookEl('button', 'chip', t('Move'));
           mv.setAttribute('aria-label', CoachPlanMove.moveName(p.recipeName));
           mv.dataset.moveId = p.id;
           mv.onclick = () => openMovePanel(p);
           line.appendChild(mv);
-          const rm = cookEl('button', 'chip', 'Remove');
+          const rm = cookEl('button', 'chip', t('Remove'));
           rm.onclick = () => {
             plans = plans.filter((x) => x.id !== p.id);
             save(COOK_KEY.plans, plans);
@@ -3627,7 +3693,7 @@ function addPlannedMeal(day, meal) {
 function openRecipePicker(day, meal, startServings, onPick) {
   const panel = $('#picker');
   $('#picker-title').textContent =
-    `${dayLabel(day)} · ${meal.charAt(0) + meal.slice(1).toLowerCase()}`;
+    `${dayWords(day)} · ${mealWord(meal)}`;
   $('#picker-servings').value = String(startServings);
   openPanel(panel, $('#picker-title'));
 
@@ -3676,7 +3742,7 @@ function moveMeal(id, day, meal) {
   plans = result.plans;
   save(COOK_KEY.plans, plans);
   renderCook();
-  say(CoachPlanMove.movedMessage(result.moved.recipeName, dayLabel(day), meal));
+  say(CoachPlanMove.movedMessage(result.moved.recipeName, dayWords(day), meal));
   return true;
 }
 
@@ -3691,7 +3757,7 @@ function openMovePanel(p) {
   cookWeek().forEach((d) => {
     const o = document.createElement('option');
     o.value = d;
-    o.textContent = dayLabel(d);
+    o.textContent = dayWords(d);
     day.appendChild(o);
   });
   meal.innerHTML = '';
@@ -3793,7 +3859,7 @@ function renderFill() {
   fillChip = LiftRecipeTags.selection(fillChip, chips);
   $('#fill-chips-wrap').classList.toggle('hidden', !chips.length);
   chipRow($('#fill-chips'),
-    [{ label: 'All', v: null }].concat(chips.map((t) => ({ label: t, v: t }))),
+    [{ label: t('All'), v: null }].concat(chips.map((tag) => ({ label: tag, v: tag }))),
     (i) => i.v === fillChip,
     (i) => { fillChip = i.v; renderFill(); });
 
@@ -3801,7 +3867,7 @@ function renderFill() {
   rules.innerHTML = '';
   CoachFillWeek.RULES.forEach((line, i) => {
     if (i) rules.appendChild(document.createElement('br'));
-    rules.appendChild(document.createTextNode(line));
+    rules.appendChild(document.createTextNode(t(line)));
   });
   $('#fill-suggest').disabled = !fillSlots.length;
 }
@@ -3815,7 +3881,7 @@ function renderFillReview(client) {
   wrap.innerHTML = '';
   fillReview.days.forEach((day) => {
     const block = cookEl('div', 'fillday');
-    block.appendChild(cookEl('strong', null, dayLabel(day)));
+    block.appendChild(cookEl('strong', null, dayWords(day)));
     // The day's lines as they would read with what is left added: the same
     // rule and figures as the plan's own day totals.
     const lines = CoachFillWeek.dayLines(fillReview, day,
@@ -3857,7 +3923,7 @@ function fillSuggestionLine(day, s) {
   CoachFillWeek.servingOptions(s.servings).forEach((v) => {
     const o = document.createElement('option');
     o.value = String(v);
-    o.textContent = servingsLabel(v);
+    o.textContent = servingsText(v);
     menu.appendChild(o);
   });
   menu.value = String(s.servings);
@@ -3870,8 +3936,8 @@ function fillSuggestionLine(day, s) {
   menu.dataset.fillServings = s.key;
   line.appendChild(menu);
 
-  const change = cookEl('button', 'chip', 'Change');
-  change.setAttribute('aria-label', CoachFillWeek.changeName(dayLabel(day), s.slot));
+  const change = cookEl('button', 'chip', t('Change'));
+  change.setAttribute('aria-label', CoachFillWeek.changeName(dayWords(day), s.slot));
   change.dataset.fillChange = s.key;
   change.onclick = () => openRecipePicker(day, s.slot.toUpperCase(), s.servings, (r, servings) => {
     fillReview = CoachFillWeek.replace(fillReview, s.key, r.id, servings);
@@ -3881,7 +3947,7 @@ function fillSuggestionLine(day, s) {
   });
   line.appendChild(change);
 
-  const rm = cookEl('button', 'chip', 'Remove');
+  const rm = cookEl('button', 'chip', t('Remove'));
   rm.setAttribute('aria-label', CoachFillWeek.removeName(name));
   rm.onclick = () => {
     fillReview = CoachFillWeek.remove(fillReview, s.key);
@@ -3940,28 +4006,31 @@ function planContents(clientId) {
   const trained = sessions.filter((k) => k.clientId === clientId).length;
   const picks = picksFor(clientId).length;
   const parts = [];
-  if (meals) parts.push(`${meals} meal${meals === 1 ? '' : 's'}`);
-  if (trained) parts.push(`${trained} session${trained === 1 ? '' : 's'}`);
-  if (picks) parts.push(`${picks} road pick${picks === 1 ? '' : 's'}`);
-  if (parts.length < 3) return parts.join(' and ');
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  if (meals) parts.push(tn(meals, '{n} meal', '{n} meals'));
+  if (trained) parts.push(tn(trained, '{n} session', '{n} sessions'));
+  if (picks) parts.push(tn(picks, '{n} road pick', '{n} road picks'));
+  if (parts.length < 2) return parts.join('');
+  if (parts.length === 2) return t('{a} and {b}', { a: parts[0], b: parts[1] });
+  return t('{a}, {b} and {c}', { a: parts[0], b: parts[1], c: parts[2] });
 }
 
 function mailPlan(clientId, link) {
   const client = clients.find((c) => c.id === clientId);
-  const who = settings.name || 'your coach';
+  const who = settings.name || t('your coach');
   const contents = planContents(clientId);
   const meals = plans.filter((p) => p.clientId === clientId).length;
 
-  const subject = encodeURIComponent(`Your week from ${who}`);
-  const body = encodeURIComponent(
-    `${client ? client.name : 'Hi'},\n\n`
-    + `Here's your week — ${contents}. Open this on your phone and LIFT will `
-    + `take it in`
-    + (meals ? `, shopping list and all` : '')
-    + `.\n\n${link}\n\n`
-    + `Nothing in that link goes to a server. It travels in the part of the `
-    + `address browsers never send.\n\n${who}\n`);
+  const subject = encodeURIComponent(t('Your week from {who}', { who }));
+  const vars = { greeting: client ? client.name : t('Hi'), contents, link, who };
+  const body = encodeURIComponent(meals
+    ? t('{greeting},\n\nHere\'s your week — {contents}. Open this on your phone and LIFT will '
+      + 'take it in, shopping list and all.\n\n{link}\n\n'
+      + 'Nothing in that link goes to a server. It travels in the part of the '
+      + 'address browsers never send.\n\n{who}\n', vars)
+    : t('{greeting},\n\nHere\'s your week — {contents}. Open this on your phone and LIFT will '
+      + 'take it in.\n\n{link}\n\n'
+      + 'Nothing in that link goes to a server. It travels in the part of the '
+      + 'address browsers never send.\n\n{who}\n', vars));
   location.href = `mailto:?subject=${subject}&body=${body}`;
 }
 
@@ -3969,13 +4038,13 @@ async function updatePlanSize() {
   const link = await encodePlan(planClientId);
   const note = $('#plan-size');
   if (!link) {
-    note.textContent = 'Nothing planned for this client yet.';
+    note.textContent = t('Nothing planned for this client yet.');
     return;
   }
   const kb = (link.length / 1024).toFixed(1);
   note.textContent = `${planContents(planClientId)} · ` + (link.length > RISKY_LINK_LENGTH
-    ? `${kb} KB — long enough that some mail apps will break it. Send fewer days, or fewer recipes with long ingredient lists.`
-    : `${kb} KB — comfortably inside what an email will carry.`);
+    ? t('{kb} KB — long enough that some mail apps will break it. Send fewer days, or fewer recipes with long ingredient lists.', { kb })
+    : t('{kb} KB — comfortably inside what an email will carry.', { kb }));
 }
 
 $('#plan-copy').onclick = async () => {
@@ -3983,10 +4052,10 @@ $('#plan-copy').onclick = async () => {
   if (!link) return;
   try {
     await navigator.clipboard.writeText(link);
-    $('#plan-copy').textContent = 'Copied';
-    setTimeout(() => { $('#plan-copy').textContent = 'Copy plan link'; }, 1500);
+    $('#plan-copy').textContent = t('Copied');
+    setTimeout(() => { $('#plan-copy').textContent = t('Copy plan link'); }, 1500);
   } catch (e) {
-    alert('Copying was blocked by the browser. The link is:\n\n' + link);
+    alert(t('Copying was blocked by the browser. The link is:\n\n{link}', { link }));
   }
 };
 
@@ -4025,7 +4094,7 @@ function renderCookRoad() {
 
   if (!clients.length) {
     $('#road-note').textContent =
-      'No clients yet. Picks are made for one person, so add a client first.';
+      t('No clients yet. Picks are made for one person, so add a client first.');
     return;
   }
 
@@ -4041,23 +4110,23 @@ function renderCookRoad() {
   select.value = planClientId;
   select.onchange = () => { planClientId = select.value; renderCook(); };
 
-  $('#road-note').textContent = 'Marked here, sent with the plan link. In LIFT they '
+  $('#road-note').textContent = t('Marked here, sent with the plan link. In LIFT they '
     + 'sit at the top of that place’s list, named as yours. The ranking underneath '
-    + 'is unchanged, and nothing that fits is hidden.';
+    + 'is unchanged, and nothing that fits is hidden.');
 
   if (!roadData) {
     if (roadError) {
       const card = cookEl('div', 'card');
-      card.appendChild(cookEl('p', null, 'The Road Food list could not load.'));
-      card.appendChild(cookEl('p', 'muted', `It is part of the app, so this is either a `
-        + `connection that dropped before it was cached or a bad install (${roadError.message}).`));
-      const retry = cookEl('button', 'ghost wide', 'Try again');
+      card.appendChild(cookEl('p', null, t('The Road Food list could not load.')));
+      card.appendChild(cookEl('p', 'muted', t('It is part of the app, so this is either a '
+        + 'connection that dropped before it was cached or a bad install ({error}).', { error: roadError.message })));
+      const retry = cookEl('button', 'ghost wide', t('Try again'));
       retry.onclick = () => { roadError = null; loadRoadFood().then(renderCook, renderCook); renderCook(); };
       card.appendChild(retry);
       body.appendChild(card);
       return;
     }
-    body.appendChild(cookEl('p', 'muted', 'Loading the Road Food list…'));
+    body.appendChild(cookEl('p', 'muted', t('Loading the Road Food list…')));
     loadRoadFood().then(renderCook, renderCook);
     return;
   }
@@ -4067,21 +4136,23 @@ function renderCookRoad() {
   const summary = CoachRoadPicks.summary(ids, roadData);
   const head = cookEl('div', 'card');
   head.appendChild(cookEl('div', null, summary
-    ? `${summary} picked for ${client ? client.name : 'this client'}.`
-    : `Nothing picked for ${client ? client.name : 'this client'} yet.`));
+    ? t('{summary} picked for {name}.', { summary, name: client ? client.name : t('this client') })
+    : t('Nothing picked for {name} yet.', { name: client ? client.name : t('this client') })));
   const missing = CoachRoadPicks.missing(ids, roadData);
   if (missing.length) {
     // A pick for an item this copy of the file no longer lists. It still
     // travels: the client's app is the one that knows what its own menus hold,
     // and it skips what it cannot find rather than drawing a broken row.
     head.appendChild(cookEl('p', 'muted',
-      `${missing.length} more ${missing.length === 1 ? 'pick is' : 'picks are'} not on the `
-      + 'menus this copy has. They still travel; an app skips what it cannot find.'));
+      tn(missing.length, '{n} more pick is not on the '
+      + 'menus this copy has. They still travel; an app skips what it cannot find.',
+      '{n} more picks are not on the '
+      + 'menus this copy has. They still travel; an app skips what it cannot find.')));
   }
   if (ids.length) {
-    const clear = cookEl('button', 'ghost wide', 'Clear these picks');
+    const clear = cookEl('button', 'ghost wide', t('Clear these picks'));
     clear.onclick = () => {
-      if (!confirm(`Clear every road pick for ${client ? client.name : 'this client'}?`)) return;
+      if (!confirm(t('Clear every road pick for {name}?', { name: client ? client.name : t('this client') }))) return;
       setPicksFor(planClientId, []);
       renderCook();
     };
@@ -4091,13 +4162,13 @@ function renderCookRoad() {
 
   roadData.chains.forEach((chain) => {
     body.appendChild(roadPlaceCard(chain.id, chain.name, chain.items || [], ids, false,
-      CoachRoadPicks.dateLine(chain)));
+      CoachRoadPicks.dateLine(chain, CoachI18n.dateLocale())));
   });
   if (roadData.snacks.length) {
     const snacks = roadData.snacks.slice().sort((a, b) =>
       String(a.category || '').localeCompare(String(b.category || ''))
       || String(a.name || '').localeCompare(String(b.name || '')));
-    body.appendChild(roadPlaceCard('snacks', 'Gas station', snacks, ids, true));
+    body.appendChild(roadPlaceCard('snacks', t('Gas station'), snacks, ids, true));
   }
 }
 
@@ -4116,16 +4187,18 @@ function roadPlaceCard(placeId, name, items, ids, showCategory, dates) {
   head.appendChild(title);
   const picked = CoachRoadPicks.countIn(ids, items);
   head.appendChild(cookEl('span', 'muted',
-    picked ? `${picked} of ${items.length} picked` : `${items.length} items`));
+    picked ? t('{picked} of {all} picked', { picked, all: items.length })
+      // Always "items" in English, as it always was; Spanish by its own rule.
+      : tn(items.length, '{n} items', '{n} items')));
   card.appendChild(head);
 
   const all = cookEl('div', 'chips');
-  const pickAll = cookEl('button', 'chip', 'Pick all');
+  const pickAll = cookEl('button', 'chip', t('Pick all'));
   pickAll.onclick = () => {
     setPicksFor(planClientId, CoachRoadPicks.toggleAll(picksFor(planClientId), items, true));
     renderCook();
   };
-  const none = cookEl('button', 'chip', 'Clear');
+  const none = cookEl('button', 'chip', t('Clear'));
   none.disabled = !picked;
   none.onclick = () => {
     setPicksFor(planClientId, CoachRoadPicks.toggleAll(picksFor(planClientId), items, false));
@@ -4157,8 +4230,8 @@ function roadPickRow(item, ids, showCategory) {
   text.appendChild(cookEl('div', null, item.name));
   // Blank stays blank: an item with no figure says so rather than showing 0.
   const bits = [
-    item.kcal == null ? 'kcal not listed' : `${Math.round(item.kcal)} kcal`,
-    item.proteinG == null ? 'protein not listed' : `P ${Math.round(item.proteinG)} g`,
+    item.kcal == null ? t('kcal not listed') : `${Math.round(item.kcal)} kcal`,
+    item.proteinG == null ? t('protein not listed') : t('P {protein} g', { protein: Math.round(item.proteinG) }),
   ];
   if (item.serving) bits.push(item.serving);
   if (showCategory && item.category) bits.unshift(item.category);
@@ -4182,7 +4255,7 @@ function renderCookShopping() {
 
   if (!clients.length) {
     $('#shop-note').textContent =
-      'No clients yet. A shopping list is made for one person, so add a client first.';
+      t('No clients yet. A shopping list is made for one person, so add a client first.');
     body.classList.add('hidden');
     return;
   }
@@ -4202,9 +4275,10 @@ function renderCookShopping() {
 
   const client = clients.find((c) => c.id === planClientId);
   $('#shop-note').textContent =
-    `What ${client ? client.name : 'this client'} needs for the week you planned. `
+    t('What {name} needs for the week you planned. '
     + 'It goes with the plan link — you do not have to send this separately. '
-    + 'Items you add and notes stay on this device; share or print the list to pass them on.';
+    + 'Items you add and notes stay on this device; share or print the list to pass them on.',
+    { name: client ? client.name : t('this client') });
 
   const rows = shoppingRows(planClientId);
   const grouped = shoppingByAisle();
@@ -4213,13 +4287,13 @@ function renderCookShopping() {
   list.innerHTML = '';
   if (!rows.length) {
     list.appendChild(cookEl('p', 'muted',
-      'Nothing planned for this client, so there is nothing to buy yet.'));
+      t('Nothing planned for this client, so there is nothing to buy yet.')));
   }
   // Grouped, each aisle with a line gets its heading and its lines in the
   // list's own order; an empty aisle shows nothing. Not grouped, the flat
   // list it always was.
   CoachShopping.sections(rows, grouped).forEach((section) => {
-    if (section.title) list.appendChild(cookEl('h3', 'aislehead', section.title));
+    if (section.title) list.appendChild(cookEl('h3', 'aislehead', t(section.title)));
     section.rows.forEach((row) => list.appendChild(shoppingRow(row)));
   });
 
@@ -4281,8 +4355,8 @@ function shoppingRow(row) {
   wrap.appendChild(main);
 
   const actions = cookEl('div', 'shopactions');
-  const noteButton = cookEl('button', 'chip', 'Note');
-  noteButton.setAttribute('aria-label', `Note on ${row.name}`);
+  const noteButton = cookEl('button', 'chip', t('Note'));
+  noteButton.setAttribute('aria-label', t('Note on {name}', { name: row.name }));
   noteButton.setAttribute('aria-expanded', String(shopNoteOpen === row.tickKey));
   noteButton.onclick = () => {
     shopNoteOpen = shopNoteOpen === row.tickKey ? null : row.tickKey;
@@ -4294,8 +4368,8 @@ function shoppingRow(row) {
   };
   actions.appendChild(noteButton);
   if (row.added) {
-    const remove = cookEl('button', 'chip', 'Remove');
-    remove.setAttribute('aria-label', `Remove ${row.name}`);
+    const remove = cookEl('button', 'chip', t('Remove'));
+    remove.setAttribute('aria-label', t('Remove {name}', { name: row.name }));
     remove.onclick = () => {
       const after = CoachShopping.removeItem(shoppingItems, shoppingTicks, row.id);
       shoppingItems = after.items;
@@ -4315,8 +4389,8 @@ function shoppingRow(row) {
     field.type = 'text';
     field.id = 'shop-note-field';
     field.className = 'shopnotefield';
-    field.placeholder = 'Add a note';
-    field.setAttribute('aria-label', `Note on ${row.name}`);
+    field.placeholder = t('Add a note');
+    field.setAttribute('aria-label', t('Note on {name}', { name: row.name }));
     field.value = row.note || '';
     let done = false;
     const commit = () => {
@@ -4373,7 +4447,7 @@ $('#shop-share').onclick = () =>
   shareText(CoachShopping.text(shoppingRows(planClientId), shoppingByAisle()), $('#shop-share'));
 $('#shop-print').onclick = () => {
   const client = clients.find((c) => c.id === planClientId);
-  printText(`Shopping list${client ? ' - ' + client.name : ''}`,
+  printText(client ? t('Shopping list - {name}', { name: client.name }) : t('Shopping list'),
     CoachShopping.text(shoppingRows(planClientId), shoppingByAisle()));
 };
 
@@ -4399,7 +4473,7 @@ function openAddIngredients(recipe, opener) {
     select.appendChild(o);
   });
   $('#shop-add-client-wrap').classList.toggle('hidden', !!chosen);
-  $('#shop-add-for').textContent = chosen ? `Adds to ${chosen.name}'s shopping list.` : '';
+  $('#shop-add-for').textContent = chosen ? t('Adds to {name}\'s shopping list.', { name: chosen.name }) : '';
   $('#shop-add-for').classList.toggle('hidden', !chosen);
   $('#shop-add-go').onclick = () => {
     const clientId = chosen ? chosen.id : select.value;
@@ -4453,15 +4527,15 @@ function openAddAll(tag, shown, opener) {
       field.step = String(CoachAddAll.STEP);
       field.min = String(CoachAddAll.MIN);
       field.value = String(servings[r.id]);
-      field.setAttribute('aria-label', `Servings of ${r.name}`);
+      field.setAttribute('aria-label', t('Servings of {name}', { name: r.name }));
       field.onchange = () => {
         servings[r.id] = CoachAddAll.clamp(parseFloat(field.value));
         field.value = String(servings[r.id]);
       };
       row.appendChild(field);
-      row.appendChild(cookEl('span', 'muted', 'servings'));
+      row.appendChild(cookEl('span', 'muted', t('servings')));
     } else {
-      row.appendChild(cookEl('span', 'muted', CoachAddAll.NO_INGREDIENTS));
+      row.appendChild(cookEl('span', 'muted', t(CoachAddAll.NO_INGREDIENTS)));
     }
     list.appendChild(row);
   });
@@ -4476,7 +4550,7 @@ function openAddAll(tag, shown, opener) {
     select.appendChild(o);
   });
   $('#add-all-client-wrap').classList.toggle('hidden', !!chosen);
-  $('#add-all-for').textContent = chosen ? `Adds to ${chosen.name}'s shopping list.` : '';
+  $('#add-all-for').textContent = chosen ? t('Adds to {name}\'s shopping list.', { name: chosen.name }) : '';
   $('#add-all-for').classList.toggle('hidden', !chosen);
   $('#add-all-go').disabled = !clients.length;
   $('#add-all-go').onclick = () => {
@@ -4582,7 +4656,7 @@ let exerciseFilter = '';
 
 function renderTrain() {
   chipRow($('#train-sections'),
-    [{ label: 'Workouts', v: 'workouts' }, { label: 'Plan', v: 'plan' }],
+    [{ label: t('Workouts'), v: 'workouts' }, { label: t('Plan'), v: 'plan' }],
     (i) => i.v === trainSection,
     (i) => {
       trainSection = i.v;
@@ -4604,8 +4678,8 @@ function renderWorkoutList() {
 
   if (!workouts.length) {
     list.appendChild(cookEl('p', 'muted',
-      'No workouts yet. Build one and you can schedule it across a client’s '
-      + 'week as often as you like.'));
+      t('No workouts yet. Build one and you can schedule it across a client’s '
+      + 'week as often as you like.')));
     return;
   }
 
@@ -4614,8 +4688,9 @@ function renderWorkoutList() {
     card.appendChild(cookEl('strong', null, workout.name));
     const count = (workout.exercises || []).length;
     card.appendChild(cookEl('p', 'muted',
-      `${count} exercise${count === 1 ? '' : 's'} · `
-      + `${(workout.exercises || []).reduce((t, e) => t + (e.sets || []).length, 0)} sets`));
+      tn(count, '{n} exercise', '{n} exercises') + ' · '
+      // Always "sets" in English, as it always was; Spanish by its own rule.
+      + tn((workout.exercises || []).reduce((sum, e) => sum + (e.sets || []).length, 0), '{n} sets', '{n} sets')));
 
     // A superset or circuit is named once, above its first member, and each
     // member carries its place in it: "Superset A", then "A1 · …", "A2 · …".
@@ -4630,19 +4705,19 @@ function renderWorkoutList() {
       card.appendChild(row);
     });
 
-    const edit = cookEl('button', 'chip', 'Edit');
+    const edit = cookEl('button', 'chip', t('Edit'));
     edit.onclick = () => openWorkoutForm(workout.id);
     card.appendChild(edit);
 
-    const dup = cookEl('button', 'chip', 'Duplicate');
-    dup.setAttribute('aria-label', `Duplicate ${workout.name}`);
+    const dup = cookEl('button', 'chip', t('Duplicate'));
+    dup.setAttribute('aria-label', t('Duplicate {name}', { name: workout.name }));
     dup.onclick = () => duplicateWorkout(workout.id);
     card.appendChild(dup);
 
-    const send = cookEl('button', 'chip', 'Send');
+    const send = cookEl('button', 'chip', t('Send'));
     send.onclick = () => openSendPanel(
       workout.name,
-      `The workout "${workout.name}"`,
+      t('The workout "{name}"', { name: workout.name }),
       (clientId) => encodeLibrary(clientId, { workoutIds: [workout.id] }));
     card.appendChild(send);
 
@@ -4736,12 +4811,12 @@ const SIDE_CHOICES = [
 function sideControl(set, setNumber, onChange) {
   const group = cookEl('div', 'seg');
   group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', `Side for set ${setNumber}`);
+  group.setAttribute('aria-label', t('Side for set {n}', { n: setNumber }));
   const current = CoachSides.of(set);
   SIDE_CHOICES.forEach((choice) => {
-    const button = cookEl('button', null, choice.label);
+    const button = cookEl('button', null, t(choice.label));
     button.type = 'button';
-    button.setAttribute('aria-label', choice.name);
+    button.setAttribute('aria-label', t(choice.name));
     button.setAttribute('aria-pressed', String(current === choice.v));
     button.onclick = () => {
       if (choice.v) set.side = choice.v;
@@ -4784,12 +4859,12 @@ const KIND_CHOICES = [
 function kindControl(set, setNumber, onChange) {
   const group = cookEl('div', 'seg');
   group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', `Type of set ${setNumber}`);
+  group.setAttribute('aria-label', t('Type of set {n}', { n: setNumber }));
   const current = CoachPrescriptions.kindOf(set);
   KIND_CHOICES.forEach((choice) => {
-    const button = cookEl('button', null, choice.label);
+    const button = cookEl('button', null, t(choice.label));
     button.type = 'button';
-    button.setAttribute('aria-label', choice.name);
+    button.setAttribute('aria-label', t(choice.name));
     button.setAttribute('aria-pressed', String(current === choice.v));
     button.onclick = () => {
       if (choice.v) set.kind = choice.v;
@@ -4822,7 +4897,7 @@ function renderWorkoutEditor(focusAfter) {
     const head = cookEl('div', 'statline');
     head.appendChild(cookEl('strong', null,
       exercise.equipment ? `${exercise.name} (${exercise.equipment})` : exercise.name));
-    const remove = cookEl('button', 'chip', 'Remove');
+    const remove = cookEl('button', 'chip', t('Remove'));
     remove.onclick = () => {
       workoutDraft.exercises.splice(exerciseIndex, 1);
       // Removing the middle of a superset leaves a group of one, which is no
@@ -4840,12 +4915,12 @@ function renderWorkoutEditor(focusAfter) {
     card.appendChild(summary);
 
     const each = exercise.eachSide === true;
-    const toggle = cookEl('button', 'chip' + (each ? ' on' : ''), 'Each side');
+    const toggle = cookEl('button', 'chip' + (each ? ' on' : ''), t('Each side'));
     toggle.type = 'button';
     toggle.setAttribute('aria-pressed', String(each));
     toggle.title = each
-      ? 'Every set is done on both sides'
-      : 'Count these sets once for each side';
+      ? t('Every set is done on both sides')
+      : t('Count these sets once for each side');
     toggle.onclick = () => {
       setEachSide(exercise, !each);
       renderWorkoutEditor({ exercise: exerciseIndex, control: 'each' });
@@ -4857,12 +4932,12 @@ function renderWorkoutEditor(focusAfter) {
     // The last exercise has no next to join.
     if (exerciseIndex + 1 < workoutDraft.exercises.length) {
       const joined = CoachPrescriptions.groupedWithNext(workoutDraft.exercises, exerciseIndex);
-      const superset = cookEl('button', 'chip' + (joined ? ' on' : ''), 'Superset with next');
+      const superset = cookEl('button', 'chip' + (joined ? ' on' : ''), t('Superset with next'));
       superset.type = 'button';
       superset.setAttribute('aria-pressed', String(joined));
       superset.title = joined
-        ? 'Done round by round with the next exercise, then the rest'
-        : 'Do this and the next exercise back to back, then rest';
+        ? t('Done round by round with the next exercise, then the rest')
+        : t('Do this and the next exercise back to back, then rest');
       superset.onclick = () => {
         CoachPrescriptions.setGroupedWithNext(workoutDraft.exercises, exerciseIndex, !joined);
         renderWorkoutEditor({ exercise: exerciseIndex, control: 'group' });
@@ -4883,7 +4958,7 @@ function renderWorkoutEditor(focusAfter) {
     const scale = CoachEffort.scale();
     const effort = CoachEffort.label(scale);
     ['Set', 'lb', 'Reps', effort, ...(sided ? ['Side'] : []), ...(kinded ? ['Type'] : []), '']
-      .forEach((h) => header.appendChild(cookEl('th', h === 'Side' || h === 'Type' ? 'side-col' : null, h)));
+      .forEach((h) => header.appendChild(cookEl('th', h === 'Side' || h === 'Type' ? 'side-col' : null, h && t(h))));
     table.appendChild(header);
 
     exercise.sets.forEach((set, setIndex) => {
@@ -4895,7 +4970,7 @@ function renderWorkoutEditor(focusAfter) {
         const cell = cookEl('td');
         const input = document.createElement('input');
         // The column header is not a field's name to a screen reader.
-        input.setAttribute('aria-label', `Set ${setIndex + 1} ${name}`);
+        input.setAttribute('aria-label', t('Set {n} {name}', { n: setIndex + 1, name: t(name) }));
         input.type = 'number';
         input.inputMode = 'decimal';
         input.step = step;
@@ -4976,7 +5051,7 @@ function renderWorkoutEditor(focusAfter) {
     scroll.appendChild(table);
     card.appendChild(scroll);
 
-    const addSet = cookEl('button', 'chip', 'Add set');
+    const addSet = cookEl('button', 'chip', t('Add set'));
     addSet.onclick = () => {
       // A new set copies the one above it. Prescriptions repeat far more often
       // than they vary, and a ramp is quicker to edit than to retype.
@@ -4989,9 +5064,9 @@ function renderWorkoutEditor(focusAfter) {
     const actions = cookEl('div', 'chips');
     actions.appendChild(addSet);
     if (!sided) {
-      const ask = cookEl('button', 'chip', 'Set a side');
+      const ask = cookEl('button', 'chip', t('Set a side'));
       ask.type = 'button';
-      ask.title = 'Mark a set as left or right only';
+      ask.title = t('Mark a set as left or right only');
       ask.onclick = () => {
         sidesAsked.add(exercise);
         renderWorkoutEditor({ exercise: exerciseIndex, control: 'side0' });
@@ -5000,9 +5075,9 @@ function renderWorkoutEditor(focusAfter) {
     }
     // Only from a second set: the first can never be a drop or rest-pause.
     if (!kinded && exercise.sets.length > 1) {
-      const ask = cookEl('button', 'chip', 'Drop / rest-pause');
+      const ask = cookEl('button', 'chip', t('Drop / rest-pause'));
       ask.type = 'button';
-      ask.title = 'Mark a set as a drop set or rest-pause';
+      ask.title = t('Mark a set as a drop set or rest-pause');
       ask.onclick = () => {
         kindsAsked.add(exercise);
         renderWorkoutEditor({ exercise: exerciseIndex, control: 'kind1' });
@@ -5013,7 +5088,7 @@ function renderWorkoutEditor(focusAfter) {
 
     const note = document.createElement('input');
     note.type = 'text';
-    note.placeholder = 'Note for this exercise (optional)';
+    note.placeholder = t('Note for this exercise (optional)');
     note.value = exercise.note || '';
     note.oninput = () => { exercise.note = note.value; };
     card.appendChild(note);
@@ -5040,7 +5115,7 @@ async function openExercisePicker() {
   panel.scrollIntoView({ block: 'nearest' });
   $('#ex-query').value = '';
   $('#ex-results').innerHTML = '';
-  $('#ex-results').appendChild(cookEl('p', 'muted', 'Loading the exercise library…'));
+  $('#ex-results').appendChild(cookEl('p', 'muted', t('Loading the exercise library…')));
 
   await loadExerciseLibrary();
   renderExercisePicker();
@@ -5053,19 +5128,19 @@ function renderExercisePicker() {
 
   if (libraryError) {
     results.appendChild(cookEl('p', 'muted',
-      `Could not load the exercise library (${libraryError}). You can still type `
-      + 'an exercise name by hand.'));
+      t('Could not load the exercise library ({error}). You can still type '
+      + 'an exercise name by hand.', { error: libraryError })));
     return;
   }
 
   chipRow($('#ex-filters'),
-    [{ label: 'All', v: '' }, ...EQUIPMENT_FILTERS.map((e) => ({ label: titleCase(e), v: e }))],
+    [{ label: t('All'), v: '' }, ...EQUIPMENT_FILTERS.map((e) => ({ label: t(titleCase(e)), v: e }))],
     (i) => i.v === exerciseFilter,
     (i) => { exerciseFilter = i.v; renderExercisePicker(); });
 
   const hits = searchExercises($('#ex-query').value, exerciseFilter);
   if (!hits.length) {
-    results.appendChild(cookEl('p', 'muted', 'Nothing matches that.'));
+    results.appendChild(cookEl('p', 'muted', t('Nothing matches that.')));
     return;
   }
 
@@ -5101,7 +5176,7 @@ function renderTrainPlan() {
 
   if (!clients.length) {
     $('#tplan-note').textContent =
-      'No clients yet. A plan is addressed to one person, so add a client first.';
+      t('No clients yet. A plan is addressed to one person, so add a client first.');
     $('#tplan-days').innerHTML = '';
     $('#tplan-send-card').classList.add('hidden');
     return;
@@ -5121,9 +5196,9 @@ function renderTrainPlan() {
   select.onchange = () => { trainClientId = select.value; renderTrain(); };
 
   $('#tplan-note').textContent = workouts.length
-    ? 'One link carries this client’s meals and training together — sending from '
-      + 'here or from Cook produces the same link.'
-    : 'Build a workout first — the week is scheduled from them.';
+    ? t('One link carries this client’s meals and training together — sending from '
+      + 'here or from Cook produces the same link.')
+    : t('Build a workout first — the week is scheduled from them.');
   $('#tplan-send-card').classList.toggle('hidden', !workouts.length);
 
   // Paper, for the client who wants it printed: shown when this client has
@@ -5139,24 +5214,24 @@ function renderTrainPlan() {
   cookWeek().forEach((day) => {
     const card = cookEl('div', 'card');
     const head = cookEl('div', 'statline');
-    head.appendChild(cookEl('strong', null, dayLabel(day)));
+    head.appendChild(cookEl('strong', null, dayWords(day)));
 
     const scheduled = sessions.filter(
       (k) => k.clientId === trainClientId && k.date === day);
 
-    const add = cookEl('button', 'chip', scheduled.length ? 'Add another' : 'Add');
+    const add = cookEl('button', 'chip', scheduled.length ? t('Add another') : t('Add'));
     add.onclick = () => addScheduledSession(day);
     head.appendChild(add);
     card.appendChild(head);
 
     if (!scheduled.length) {
-      card.appendChild(cookEl('p', 'muted', 'Rest.'));
+      card.appendChild(cookEl('p', 'muted', t('Rest.')));
     } else {
       scheduled.forEach((session) => {
         const workout = workoutById(session.workoutId);
         const row = cookEl('div', 'statline');
         row.appendChild(cookEl('span', null, session.workoutName));
-        const remove = cookEl('button', 'chip', 'Remove');
+        const remove = cookEl('button', 'chip', t('Remove'));
         remove.onclick = () => {
           sessions = sessions.filter((k) => k.id !== session.id);
           save(TRAIN_KEY.sessions, sessions);
@@ -5169,7 +5244,7 @@ function renderTrainPlan() {
         // Saying so beats sending a link with a session that carries nothing.
         if (!workout) {
           card.appendChild(cookEl('p', 'muted',
-            'This workout has been deleted — remove it or rebuild it before sending.'));
+            t('This workout has been deleted — remove it or rebuild it before sending.')));
         } else {
           (workout.exercises || []).forEach((exercise) => {
             const line = cookEl('div', 'setline');
@@ -5189,15 +5264,20 @@ function renderTrainPlan() {
 
 function addScheduledSession(day) {
   const panel = $('#session-picker');
-  $('#session-picker-title').textContent = dayLabel(day);
+  $('#session-picker-title').textContent = dayWords(day);
   openPanel(panel, $('#session-picker-title'));
 
   const list = $('#session-picker-list');
   list.innerHTML = '';
   workouts.forEach((workout) => {
     const row = cookEl('button', 'chip wide');
-    const setCount = (workout.exercises || []).reduce((t, e) => t + (e.sets || []).length, 0);
-    row.textContent = `${workout.name} — ${(workout.exercises || []).length} exercises, ${setCount} sets`;
+    const setCount = (workout.exercises || []).reduce((sum, e) => sum + (e.sets || []).length, 0);
+    // Always plural in English, as it always was; Spanish by its own rule.
+    row.textContent = `${workout.name} — `
+      + t('{exercises}, {sets}', {
+        exercises: tn((workout.exercises || []).length, '{n} exercises', '{n} exercises'),
+        sets: tn(setCount, '{n} sets', '{n} sets'),
+      });
     row.onclick = () => {
       sessions.push({
         id: newId(),
@@ -5220,14 +5300,15 @@ async function updateTrainPlanSize() {
   const note = $('#tplan-size');
   const link = await encodePlan(trainClientId);
   if (!link) {
-    note.textContent = 'Nothing planned for this client yet.';
+    note.textContent = t('Nothing planned for this client yet.');
     return;
   }
   const kb = link.length / 1024;
-  note.textContent = `${planContents(trainClientId)} · about ${kb.toFixed(1)} KB of email.`
+  note.textContent = `${planContents(trainClientId)} · `
     + (link.length > RISKY_LINK_LENGTH
-      ? ' That is long enough that some mail apps will break it — send fewer days.'
-      : '');
+      ? t('about {kb} KB of email. That is long enough that some mail apps will break it — send fewer days.',
+        { kb: kb.toFixed(1) })
+      : t('about {kb} KB of email.', { kb: kb.toFixed(1) }));
 }
 
 /* ---------------- train events ---------------- */
@@ -5242,9 +5323,9 @@ $('#session-picker-cancel').onclick = () => closePanel($('#session-picker'));
 $('#w-save').onclick = () => {
   if (!workoutDraft) return;
   const name = $('#w-name').value.trim();
-  if (!name) { alert('Give the workout a name so you can find it in the week.'); return; }
+  if (!name) { alert(t('Give the workout a name so you can find it in the week.')); return; }
   if (!workoutDraft.exercises.length) {
-    alert('Add at least one exercise.');
+    alert(t('Add at least one exercise.'));
     return;
   }
   workoutDraft.name = name;
@@ -5270,10 +5351,10 @@ $('#w-delete').onclick = () => {
   if (!workoutDraft) return;
   const scheduled = sessions.filter((k) => k.workoutId === workoutDraft.id).length;
   const warning = scheduled
-    ? `\n\nIt is scheduled ${scheduled} time${scheduled === 1 ? '' : 's'}; `
-      + 'those days will be emptied too.'
+    ? '\n\n' + tn(scheduled, 'It is scheduled {n} time; those days will be emptied too.',
+      'It is scheduled {n} times; those days will be emptied too.')
     : '';
-  if (!confirm(`Delete "${workoutDraft.name}"?${warning}`)) return;
+  if (!confirm(t('Delete "{name}"?', { name: workoutDraft.name }) + warning)) return;
 
   workouts = workouts.filter((w) => w.id !== workoutDraft.id);
   sessions = sessions.filter((k) => k.workoutId !== workoutDraft.id);
@@ -5284,19 +5365,19 @@ $('#w-delete').onclick = () => {
 
 $('#tplan-copy').onclick = async () => {
   const link = await sendPlan(trainClientId);
-  if (!link) { alert('Nothing planned for this client yet.'); return; }
+  if (!link) { alert(t('Nothing planned for this client yet.')); return; }
   try {
     await navigator.clipboard.writeText(link);
-    $('#tplan-copy').textContent = 'Copied';
-    setTimeout(() => { $('#tplan-copy').textContent = 'Copy plan link'; }, 1500);
+    $('#tplan-copy').textContent = t('Copied');
+    setTimeout(() => { $('#tplan-copy').textContent = t('Copy plan link'); }, 1500);
   } catch (e) {
-    alert('Copying was blocked by the browser.');
+    alert(t('Copying was blocked by the browser.'));
   }
 };
 
 $('#tplan-mail').onclick = async () => {
   const link = await sendPlan(trainClientId);
-  if (!link) { alert('Nothing planned for this client yet.'); return; }
+  if (!link) { alert(t('Nothing planned for this client yet.')); return; }
   mailPlan(trainClientId, link);
 };
 
@@ -5312,7 +5393,7 @@ function printWeek(clientId) {
   const days = CoachPrintout.days(week, clientId, sessions, workouts, exerciseSummary);
   const clientName = client ? client.name : '';
   const lines = CoachPrintout.lines(clientName, week[0], settings.name, days,
-    (key) => CoachPrintout.dayTitle(key));
+    (key) => CoachPrintout.dayTitle(key, CoachI18n.dateLocale()));
 
   printPage((page) => lines.forEach((line) => page.appendChild(cookEl('p', 'print-' + line.style, line.text))),
     CoachPrintout.fileName(clientName, week[0]).replace(/\.pdf$/, ''));
@@ -5340,7 +5421,7 @@ function printPage(fill, documentTitle) {
 /* A recipe or a dough on paper: its Share text, line for line, as one block. */
 function printText(title, text) {
   printPage((page) => page.appendChild(cookEl('pre', 'print-text', text)),
-    String(title || '').replace(/[\/\\:?*"<>|]/g, '') || 'Recipe');
+    String(title || '').replace(/[\/\\:?*"<>|]/g, '') || t('Recipe'));
 }
 
 $('#tplan-print').onclick = () => printWeek(trainClientId);
@@ -5373,7 +5454,7 @@ const emptyTally = () => ({
 
 function renderIngredientSources() {
   chipRow($('#ing-source'),
-    [{ label: 'Ingredients', v: 'library' }, { label: 'Packaged & barcodes', v: 'packaged' }],
+    [{ label: t('Ingredients'), v: 'library' }, { label: t('Packaged & barcodes'), v: 'packaged' }],
     (i) => i.v === ingredientSource,
     (i) => {
       ingredientSource = i.v;
@@ -5383,21 +5464,21 @@ function renderIngredientSources() {
     });
 
   $('#ing-query').placeholder = ingredientSource === 'library'
-    ? 'Chicken breast, oats, olive oil…'
-    : 'Brand name, or a barcode';
+    ? t('Chicken breast, oats, olive oil…')
+    : t('Brand name, or a barcode');
 }
 
 async function runIngredientSearch(query) {
   const box = $('#ing-results');
   box.innerHTML = '';
-  box.appendChild(cookEl('p', 'muted', 'Searching…'));
+  box.appendChild(cookEl('p', 'muted', t('Searching…')));
 
   if (ingredientSource === 'library') {
     await loadFoodLibrary();
     if (foodLibraryError) {
       box.innerHTML = '';
       box.appendChild(cookEl('p', 'muted',
-        `Could not load the ingredient database (${foodLibraryError}).`));
+        t('Could not load the ingredient database ({error}).', { error: foodLibraryError })));
       return;
     }
     showIngredientHits(searchFoodLibrary(query));
@@ -5408,7 +5489,7 @@ async function runIngredientSearch(query) {
     showIngredientHits(await searchPackagedFoods(query));
   } catch (e) {
     box.innerHTML = '';
-    box.appendChild(cookEl('p', 'muted', `Could not reach Open Food Facts (${e.message}).`));
+    box.appendChild(cookEl('p', 'muted', t('Could not reach Open Food Facts ({error}).', { error: e.message })));
   }
 }
 
@@ -5416,7 +5497,7 @@ function showIngredientHits(hits) {
   const box = $('#ing-results');
   box.innerHTML = '';
   if (!hits.length) {
-    box.appendChild(cookEl('p', 'muted', 'Nothing found for that.'));
+    box.appendChild(cookEl('p', 'muted', t('Nothing found for that.')));
     return;
   }
 
@@ -5431,10 +5512,10 @@ function showIngredientHits(hits) {
     amount.inputMode = 'decimal';
     amount.min = '0';
     amount.value = hit.per === 'g' ? '100' : '1';
-    amount.setAttribute('aria-label', hit.per === 'g' ? 'Grams' : 'Servings');
+    amount.setAttribute('aria-label', hit.per === 'g' ? t('Grams') : t('Servings'));
     row.appendChild(amount);
 
-    const add = cookEl('button', null, hit.per === 'g' ? 'Add grams' : 'Add servings');
+    const add = cookEl('button', null, hit.per === 'g' ? t('Add grams') : t('Add servings'));
     add.onclick = () => {
       const quantity = parseFloat(amount.value);
       if (!quantity || quantity <= 0) return;
@@ -5505,10 +5586,10 @@ function applyTally() {
     field.value = details[key] == null ? '' : details[key];
   });
 
-  note.textContent = `${ingredientTally.lines} looked-up `
-    + `ingredient${ingredientTally.lines === 1 ? '' : 's'} · `
-    + `${num(ingredientTally.calories)} kcal for the whole recipe, `
-    + `${num(ingredientTally.calories / servings)} a serving.`;
+  note.textContent = tn(ingredientTally.lines,
+    '{n} looked-up ingredient · {total} kcal for the whole recipe, {each} a serving.',
+    '{n} looked-up ingredients · {total} kcal for the whole recipe, {each} a serving.',
+    { total: num(ingredientTally.calories), each: num(ingredientTally.calories / servings) });
 }
 
 $('#r-weight').addEventListener('input', renderRecipeWeightEach);
@@ -5590,7 +5671,7 @@ $('#rp-photo-input').onchange = async () => {
   const go = $('#rp-go');
   button.disabled = true;
   go.disabled = true;
-  $('#rp-note').textContent = PHOTO_READING;
+  $('#rp-note').textContent = t(PHOTO_READING);
   let text = '';
   try {
     text = await LiftPhotoText.read(files);
@@ -5601,11 +5682,11 @@ $('#rp-photo-input').onchange = async () => {
     go.disabled = false;
   }
   if (!text.trim()) {
-    $('#rp-note').textContent = PHOTO_NOTHING;
+    $('#rp-note').textContent = t(PHOTO_NOTHING);
     return;
   }
   $('#rp-text').value = text;
-  $('#rp-note').textContent = PHOTO_CHECK;
+  $('#rp-note').textContent = t(PHOTO_CHECK);
   $('#rp-text').focus({ preventScroll: true });
 };
 
@@ -5614,7 +5695,7 @@ $('#rp-go').onclick = () => {
 
   if (!parsed.ingredientLines.length && !parsed.steps.length) {
     $('#rp-note').textContent =
-      'Nothing in that reads as a recipe. Paste the ingredients and steps as text.';
+      t('Nothing in that reads as a recipe. Paste the ingredients and steps as text.');
     return;
   }
 
@@ -5638,8 +5719,8 @@ $('#rp-go').onclick = () => {
   }[parsed.split];
 
   $('#ing-tally').textContent = parsed.servings
-    ? advice
-    : advice + ' The text did not say how many this serves; set it before sending.';
+    ? t(advice)
+    : t(advice) + ' ' + t('The text did not say how many this serves; set it before sending.');
 };
 
 /* The recipe catalogue.
@@ -5713,7 +5794,7 @@ $('#rc-query').addEventListener('input', () => {
 });
 
 function showCatalogueList() {
-  $('#rc-title').textContent = 'Recipe catalog';
+  $('#rc-title').textContent = t('Recipe catalog');
   $('#rc-browse').classList.remove('hidden');
   $('#rc-detail').classList.add('hidden');
 }
@@ -5726,10 +5807,10 @@ function renderCatalogueList() {
 
   if (!catalogue) {
     if (catalogueError) {
-      note.textContent = 'The recipe catalog could not be opened. It is part of the '
+      note.textContent = t('The recipe catalog could not be opened. It is part of the '
         + 'app, so this is a connection that dropped before it was kept on this device '
-        + `(${catalogueError.message}).`;
-      const retry = cookEl('button', 'ghost wide', 'Try again');
+        + '({error}).', { error: catalogueError.message });
+      const retry = cookEl('button', 'ghost wide', t('Try again'));
       retry.onclick = () => {
         catalogueError = null;
         renderCatalogueList();
@@ -5737,7 +5818,7 @@ function renderCatalogueList() {
       };
       list.appendChild(retry);
     } else {
-      note.textContent = 'Opening the catalog…';
+      note.textContent = t('Opening the catalog…');
     }
     return;
   }
@@ -5746,7 +5827,7 @@ function renderCatalogueList() {
   const found = trimmed.length >= 2
     ? CoachRecipeCatalogue.search(catalogue, trimmed)
     : CoachRecipeCatalogue.browse(catalogue);
-  if (!found.length && trimmed.length >= 2) note.textContent = 'Nothing matches that.';
+  if (!found.length && trimmed.length >= 2) note.textContent = t('Nothing matches that.');
 
   found.forEach((r) => {
     const row = cookEl('button', 'chip wide');
@@ -5761,7 +5842,7 @@ function renderCatalogueList() {
   // shows the data rather than in a settings page.
   const credits = $('#rc-credits');
   credits.innerHTML = '';
-  credits.appendChild(cookEl('strong', 'cardtitle', 'Credits'));
+  credits.appendChild(cookEl('strong', 'cardtitle', t('Credits')));
   CoachRecipeCatalogue.credits(catalogue).forEach((line) => {
     credits.appendChild(cookEl('p', 'muted small', line));
   });
@@ -5769,7 +5850,7 @@ function renderCatalogueList() {
 
 function openCatalogueRecipe(r) {
   catalogueOpen = r;
-  $('#rc-title').textContent = 'Add recipe';
+  $('#rc-title').textContent = t('Add recipe');
   $('#rc-browse').classList.add('hidden');
   $('#rc-detail').classList.remove('hidden');
   renderCatalogueRecipe(CoachRecipeCatalogue.DEFAULT_SERVINGS);
@@ -5792,7 +5873,7 @@ function renderCatalogueRecipe(picked) {
     // No yield in the source. With totals, the count divides every macro, so
     // it is asked for here and never guessed; without macros it still scales
     // the shopping list, so it is asked for all the same.
-    wrap.appendChild(cookEl('label', null, 'Servings')).setAttribute('for', 'rc-servings');
+    wrap.appendChild(cookEl('label', null, t('Servings'))).setAttribute('for', 'rc-servings');
     const input = cookEl('input');
     input.type = 'number';
     input.id = 'rc-servings';
@@ -5805,34 +5886,34 @@ function renderCatalogueRecipe(picked) {
     input.onchange = () => { input.value = String(C.clampServings(input.value)); renderCatalogueMacros(input.value); };
     wrap.appendChild(input);
     wrap.appendChild(cookEl('p', 'muted small', C.needsServings(r)
-      ? 'This book states no yield, so the macros are for the whole dish. Set how many it serves before sending it to anyone.'
-      : 'This book states no yield. Set how many it serves before sending it to anyone.'));
+      ? t('This book states no yield, so the macros are for the whole dish. Set how many it serves before sending it to anyone.')
+      : t('This book states no yield. Set how many it serves before sending it to anyone.')));
   } else {
-    wrap.appendChild(cookEl('p', null, servingsLabel(r.servings)));
+    wrap.appendChild(cookEl('p', null, servingsText(r.servings)));
   }
 
-  wrap.appendChild(cookEl('label', null, `Ingredients (${r.ingredients.length})`));
+  wrap.appendChild(cookEl('label', null, t('Ingredients ({n})', { n: r.ingredients.length })));
   r.ingredients.forEach((line) => {
     const parsed = parseIngredient(line);
     const row = cookEl('div', 'result');
     row.appendChild(cookEl('span', null, ingredientDisplayText(parsed)));
-    if (parsed.qty == null) row.appendChild(cookEl('span', 'muted small', 'as written'));
+    if (parsed.qty == null) row.appendChild(cookEl('span', 'muted small', t('as written')));
     wrap.appendChild(row);
   });
 
   if (r.steps.length) {
-    wrap.appendChild(cookEl('label', null, `Method (${r.steps.length})`));
+    wrap.appendChild(cookEl('label', null, t('Method ({n})', { n: r.steps.length })));
     const ol = cookEl('ol', 'steps small');
     r.steps.forEach((step) => ol.appendChild(cookEl('li', null, step)));
     wrap.appendChild(ol);
   }
 
-  wrap.appendChild(cookEl('label', null, 'Macros'));
+  wrap.appendChild(cookEl('label', null, t('Macros')));
   wrap.appendChild(cookEl('p', null)).id = 'rc-macros';
   wrap.appendChild(cookEl('p', 'muted small')).id = 'rc-macros-basis';
   if (r.nutritionNote) wrap.appendChild(cookEl('p', 'muted small', r.nutritionNote));
 
-  wrap.appendChild(cookEl('label', null, 'Source'));
+  wrap.appendChild(cookEl('label', null, t('Source')));
   wrap.appendChild(cookEl('p', 'muted small', r.attribution));
   wrap.appendChild(cookEl('p', 'muted small', r.license));
 
@@ -5846,10 +5927,11 @@ function renderCatalogueMacros(picked) {
   const line = C.macroLine(C.nutrition(r, count));
   const macros = $('#rc-macros');
   const basis = $('#rc-macros-basis');
-  macros.textContent = line || 'None.';
+  macros.textContent = line || t('None.');
   macros.className = line ? '' : 'muted small';
   basis.textContent = !line ? ''
-    : (C.needsServings(r) ? `Per serving at ${servingsLabel(count)}.` : 'Per serving, as published.');
+    : (C.needsServings(r) ? t('Per serving at {servings}.', { servings: servingsText(count) })
+      : t('Per serving, as published.'));
 }
 
 /* parseIngredient's reading of a line, printed: "200 g Spaghetti", a count
@@ -5902,19 +5984,19 @@ async function consumeRecipeLink(text) {
   const supported = typeof DecompressionStream !== 'undefined';
   const decoded = await (supported ? CoachRecipeLink.decodeRecipeLink(text) : null);
   if (!supported) {
-    showRecipeLinkError('This browser is too old to open recipe links. Safari 16.4, '
-      + 'Chrome 103 or anything newer will work.');
+    showRecipeLinkError(t('This browser is too old to open recipe links. Safari 16.4, '
+      + 'Chrome 103 or anything newer will work.'));
     return;
   }
   if (!decoded) {
-    showRecipeLinkError('That recipe link could not be read, so nothing was added. '
-      + 'Open the recipe page and tap Send to Coach again.');
+    showRecipeLinkError(t('That recipe link could not be read, so nothing was added. '
+      + 'Open the recipe page and tap Send to Coach again.'));
     return;
   }
   const found = CoachRecipeLink.recipeFrom(decoded, recipeFromJsonLdPayload);
   if (!found) {
-    showRecipeLinkError('That page has no recipe Coach can read. Copy the recipe '
-      + 'text and use Paste a recipe instead.');
+    showRecipeLinkError(t('That page has no recipe Coach can read. Copy the recipe '
+      + 'text and use Paste a recipe instead.'));
     return;
   }
   openImportedRecipe(CoachRecipeLink.formFill(found));
@@ -5979,8 +6061,8 @@ function openImportedRecipe(fill) {
   // under it; that is kept on the recipe for whoever reopens it.
   renderRecipeEstimated(n ? { nutritionPerServing: n } : null);
 
-  const said = [`From ${new URL(fill.source.sourceUrl).host}. Check it, then Save.`];
-  if (!fill.servings) said.push('The page did not say how many this serves; set it before saving.');
+  const said = [t('From {host}. Check it, then Save.', { host: new URL(fill.source.sourceUrl).host })];
+  if (!fill.servings) said.push(t('The page did not say how many this serves; set it before saving.'));
   $('#ing-tally').textContent = said.join(' ');
 }
 
@@ -6012,7 +6094,7 @@ const BM_NOTE = 'On a computer, drag it to your bookmarks bar.';
 $('#bm-open').onclick = () => {
   closePanel($('#rc-panel'));
   $('#rp-panel').classList.add('hidden');
-  $('#bm-note').textContent = BM_NOTE;
+  $('#bm-note').textContent = t(BM_NOTE);
   $('#bm-code').classList.add('hidden');
   openPanel($('#bm-panel'), $('#bm-title'));
   loadBookmarklet().then((code) => {
@@ -6020,8 +6102,8 @@ $('#bm-open').onclick = () => {
     $('#bm-code').value = code;
     $('#bm-copy').disabled = false;
   }, (error) => {
-    $('#bm-note').textContent = 'The bookmark could not be loaded. Reload Coach '
-      + `and try again (${error.message}).`;
+    $('#bm-note').textContent = t('The bookmark could not be loaded. Reload Coach '
+      + 'and try again ({error}).', { error: error.message });
   });
 };
 
@@ -6030,8 +6112,8 @@ $('#bm-done').onclick = () => closePanel($('#bm-panel'));
 // Tapped here it would only read this page, which holds no recipe.
 $('#bm-link').onclick = (event) => {
   event.preventDefault();
-  $('#bm-note').textContent = 'Drag it to your bookmarks bar, or tap Copy and save it '
-    + 'as a bookmark. It works on a recipe page, not here.';
+  $('#bm-note').textContent = t('Drag it to your bookmarks bar, or tap Copy and save it '
+    + 'as a bookmark. It works on a recipe page, not here.');
 };
 
 $('#bm-copy').onclick = async () => {
@@ -6039,12 +6121,12 @@ $('#bm-copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(bookmarkletCode);
     $('#bm-code').classList.add('hidden');
-    $('#bm-note').textContent = BM_NOTE;
-    $('#bm-copy').textContent = 'Copied';
-    setTimeout(() => { $('#bm-copy').textContent = 'Copy'; }, 1500);
+    $('#bm-note').textContent = t(BM_NOTE);
+    $('#bm-copy').textContent = t('Copied');
+    setTimeout(() => { $('#bm-copy').textContent = t('Copy'); }, 1500);
   } catch (e) {
     $('#bm-code').classList.remove('hidden');
     $('#bm-code').select();
-    $('#bm-note').textContent = 'Copying was blocked. Select all of the text below and copy it.';
+    $('#bm-note').textContent = t('Copying was blocked. Select all of the text below and copy it.');
   }
 };

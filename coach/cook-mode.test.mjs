@@ -81,7 +81,7 @@ const sw = readFileSync('coach/sw.js', 'utf8');
 const cook = app.slice(app.indexOf('/* ---------------- COOK: Cook mode'), app.indexOf('const RECIPE_DETAIL_INPUTS'));
 
 test('the words are the spec\'s', () => {
-  assert.match(app, /cookEl\('button', 'chip', 'Cook'\)/);
+  assert.match(app, /cookEl\('button', 'chip', t\('Cook'\)\)/);
   assert.match(html, />Back<\/button>/);
   assert.match(html, />Next<\/button>/);
   assert.match(html, /aria-controls="cm-ingredients">Ingredients<\/button>/);
@@ -93,7 +93,7 @@ test('the words are the spec\'s', () => {
   assert.match(html, /<button class="ghost" id="cm-close">Done<\/button>/);
   assert.match(cook, /LiftCookMode\.stepLabel\(state\)/, '"Step n of m" is the kit\'s');
   // The servings line is the app's existing label, no new string.
-  assert.match(cook, /servingsLabel\(state\.servings\)/);
+  assert.match(cook, /servingsText\(state\.servings\)/);
 });
 
 test('the screen is held while Cook mode is open and let go on close', () => {

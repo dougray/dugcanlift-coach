@@ -37,6 +37,19 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+  var tn = function (n, one, other, v) {
+    if (global.CoachI18n) return global.CoachI18n.tn(n, one, other, v);
+    var vars = { n: n };
+    Object.keys(v || {}).forEach(function (k) { vars[k] = v[k]; });
+    return t(n === 1 ? one : other, vars);
+  };
+
   var ADDED = 'added:';
 
   // A date nobody could have meant -- not a number, or past the range a Date
@@ -100,7 +113,7 @@
 
   /** "Added 1 item to the list" / "Added 3 items to the list". */
   function addedMessage(n) {
-    return 'Added ' + n + ' ' + (n === 1 ? 'item' : 'items') + ' to the list';
+    return tn(n, 'Added {n} item to the list', 'Added {n} items to the list');
   }
 
   /* ---------------- aisles ---------------- */
@@ -228,7 +241,7 @@
    *  the lines in the order the screen shows them. */
   function text(rowsShown, grouped) {
     var parts = sections(rowsShown, !!grouped).map(function (section) {
-      return { aisle: section.title, lines: section.rows };
+      return { aisle: section.title ? t(section.title) : section.title, lines: section.rows };
     });
     return dough().shoppingListText(parts, !!grouped);
   }
