@@ -208,7 +208,7 @@ test('a screen-level sentence is Spanish under es', () => {
     'Derecha adelante por 5.3%');
   assert.equal(S.imbalanceLines({ enough: false, sessions: { left: 2, right: 2 } }).detail,
     'Necesita 3 sesiones por lado · 2 izquierda, 2 derecha hasta ahora');
-  assert.equal(w.t('Remove this client'), 'Quitar a este cliente');
+  assert.equal(w.t('Remove this client'), 'Quitar este cliente');
 });
 
 test('English stays English, whatever table is loaded', () => {

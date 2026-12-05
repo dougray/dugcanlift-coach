@@ -364,7 +364,7 @@
     "reviewed": false
   },
   "Also logged": {
-    "text": "También registró",
+    "text": "También registrado",
     "reviewed": false
   },
   "Meals": {
@@ -416,7 +416,7 @@
     "reviewed": false
   },
   "Hi — I use LIFT to keep an eye on your training and eating between sessions.\n\nOne-time setup, takes a minute:\n1. Open LIFT and go to Settings.\n2. Under \"Coach\", put in {email} and tap Save.\n\nFrom then on, whenever you want me to look at your training:\ntap \"Send to Coach\" on the home screen, then hit Send when your\nemail opens. It fills itself in — there is nothing to type or attach.\n\nOnce a week is plenty.\n\n— {name}": {
-    "text": "Hola: uso LIFT para seguir tu entrenamiento y tu alimentación entre sesiones.\n\nUna configuración única, toma un minuto:\n1. Abre LIFT y ve a Ajustes.\n2. En \"Coach\", escribe {email} y toca Guardar.\n\nA partir de ahí, cuando quieras que revise tu entrenamiento:\ntoca \"Send to Coach\" en la pantalla de inicio y luego Enviar cuando se\nabra tu correo. Se llena solo: no hay nada que escribir ni adjuntar.\n\nUna vez por semana es suficiente.\n\n— {name}",
+    "text": "Hola: uso LIFT para seguir tu entrenamiento y tu alimentación entre sesiones.\n\nUna configuración única, toma un minuto:\n1. Abre LIFT y ve a Ajustes.\n2. En \"Coach\", escribe {email} y toca Guardar.\n\nA partir de ahí, cuando quieras que revise tu entrenamiento:\ntoca \"Enviar al entrenador\" en la pantalla de inicio y luego Enviar cuando se\nabra tu correo. Se llena solo: no hay nada que escribir ni adjuntar.\n\nUna vez por semana es suficiente.\n\n— {name}",
     "reviewed": false
   },
   "{clients}, {recipes} and {workouts} stored here, {kb} KB. This lives in this browser only — clearing site data wipes it, so keep a backup.": {
@@ -467,8 +467,8 @@
     "reviewed": false
   },
   "{n} planned meals": {
-    "one": "{n} comida planificada",
-    "other": "{n} comidas planificadas",
+    "one": "{n} comida planeada",
+    "other": "{n} comidas planeadas",
     "reviewed": false
   },
   "{n} scheduled sessions": {
@@ -477,8 +477,8 @@
     "reviewed": false
   },
   "{n} road picks": {
-    "one": "{n} elegido para la ruta",
-    "other": "{n} elegidos para la ruta",
+    "one": "{n} elegido en ruta",
+    "other": "{n} elegidos en ruta",
     "reviewed": false
   },
   "{n} sent plans": {
@@ -591,7 +591,7 @@
     "reviewed": false
   },
   "No recipes yet. Write the ones you actually give clients — the plan and their shopping list build themselves from here.": {
-    "text": "Todavía no hay recetas. Escribe las que de verdad les das a tus clientes: el plan y su lista de compras se arman solos a partir de aquí.",
+    "text": "Todavía no hay recetas. Escribe las que de verdad les das a tus clientes: el plan y su lista de compras se arman desde aquí.",
     "reviewed": false
   },
   "All": {
@@ -696,7 +696,7 @@
     "reviewed": false
   },
   "Write a recipe first — the plan is built from them.": {
-    "text": "Primero escribe una receta: el plan se arma a partir de ellas.",
+    "text": "Primero escribe una receta: el plan se arma con ellas.",
     "reviewed": false
   },
   "Add": {
@@ -802,16 +802,16 @@
     "reviewed": false
   },
   "{n} more picks are not on the menus this copy has. They still travel; an app skips what it cannot find.": {
-    "one": "{n} elegido más no está en los menús de esta copia. Igual viaja; una app omite lo que no encuentra.",
-    "other": "{n} elegidos más no están en los menús de esta copia. Igual viajan; una app omite lo que no encuentra.",
+    "one": "{n} elegido más no está en los menús que tiene esta copia. Igual se envía; una app omite lo que no encuentra.",
+    "other": "{n} elegidos más no están en los menús que tiene esta copia. Igual se envían; una app omite lo que no encuentra.",
     "reviewed": false
   },
   "Clear these picks": {
-    "text": "Borrar estos elegidos",
+    "text": "Quitar estos elegidos",
     "reviewed": false
   },
   "Clear every road pick for {name}?": {
-    "text": "¿Borrar todos los elegidos para la ruta de {name}?",
+    "text": "¿Quitar todos los elegidos en ruta de {name}?",
     "reviewed": false
   },
   "Gas station": {
@@ -836,11 +836,11 @@
     "reviewed": false
   },
   "kcal not listed": {
-    "text": "kcal sin dato",
+    "text": "kcal sin indicar",
     "reviewed": false
   },
   "protein not listed": {
-    "text": "proteína sin dato",
+    "text": "proteína sin indicar",
     "reviewed": false
   },
   "P {protein} g": {
@@ -926,7 +926,7 @@
     "reviewed": false
   },
   "Every set is done on both sides": {
-    "text": "Cada serie se hace de los dos lados",
+    "text": "Cada serie se hace con los dos lados",
     "reviewed": false
   },
   "Count these sets once for each side": {
@@ -938,15 +938,15 @@
     "reviewed": false
   },
   "Done round by round with the next exercise, then the rest": {
-    "text": "Se hace ronda por ronda con el siguiente ejercicio y luego se descansa",
+    "text": "Se hace ronda por ronda con el siguiente ejercicio, y luego el resto",
     "reviewed": false
   },
   "Do this and the next exercise back to back, then rest": {
-    "text": "Haz este y el siguiente ejercicio seguidos y luego descansa",
+    "text": "Haz este ejercicio y el siguiente seguidos, luego descansa",
     "reviewed": false
   },
   "Set {n} {name}": {
-    "text": "Serie {n}: {name}",
+    "text": "Serie {n} {name}",
     "reviewed": false
   },
   "Add set": {
@@ -958,7 +958,7 @@
     "reviewed": false
   },
   "Mark a set as left or right only": {
-    "text": "Marcar una serie solo para la izquierda o la derecha",
+    "text": "Marcar una serie como solo izquierda o solo derecha",
     "reviewed": false
   },
   "Drop / rest-pause": {
@@ -1043,7 +1043,7 @@
     "reviewed": false
   },
   "Packaged & barcodes": {
-    "text": "Envasados y códigos de barras",
+    "text": "Empacados y códigos de barras",
     "reviewed": false
   },
   "Chicken breast, oats, olive oil…": {
@@ -1051,7 +1051,7 @@
     "reviewed": false
   },
   "Brand name, or a barcode": {
-    "text": "Nombre de marca o un código de barras",
+    "text": "Marca o código de barras",
     "reviewed": false
   },
   "Searching…": {
@@ -1116,11 +1116,11 @@
     "reviewed": false
   },
   "This book states no yield, so the macros are for the whole dish. Set how many it serves before sending it to anyone.": {
-    "text": "Este libro no indica el rendimiento, así que los macros son de todo el plato. Indica cuántas porciones rinde antes de enviarlo a alguien.",
+    "text": "Este libro no indica el rendimiento, así que los macros son del plato completo. Indica cuántas porciones rinde antes de enviarla a alguien.",
     "reviewed": false
   },
   "This book states no yield. Set how many it serves before sending it to anyone.": {
-    "text": "Este libro no indica el rendimiento. Indica cuántas porciones rinde antes de enviarlo a alguien.",
+    "text": "Este libro no indica el rendimiento. Indica cuántas porciones rinde antes de enviarla a alguien.",
     "reviewed": false
   },
   "Ingredients ({n})": {
@@ -1148,11 +1148,11 @@
     "reviewed": false
   },
   "Per serving at {servings}.": {
-    "text": "Por porción, con {servings}.",
+    "text": "Por porción con {servings}.",
     "reviewed": false
   },
   "Per serving, as published.": {
-    "text": "Por porción, como se publicó.",
+    "text": "Por porción, según lo publicado.",
     "reviewed": false
   },
   "This browser is too old to open recipe links. Safari 16.4, Chrome 103 or anything newer will work.": {
@@ -1172,7 +1172,7 @@
     "reviewed": false
   },
   "The page did not say how many this serves; set it before saving.": {
-    "text": "La página no decía cuántas porciones rinde; indícalo antes de guardar.",
+    "text": "La página no decía para cuántas porciones rinde; indícalo antes de guardar.",
     "reviewed": false
   },
   "The bookmark could not be loaded. Reload Coach and try again ({error}).": {
@@ -1180,7 +1180,7 @@
     "reviewed": false
   },
   "Drag it to your bookmarks bar, or tap Copy and save it as a bookmark. It works on a recipe page, not here.": {
-    "text": "Arrástralo a tu barra de marcadores, o toca Copiar y guárdalo como marcador. Funciona en una página de receta, no aquí.",
+    "text": "Arrástralo a tu barra de marcadores, o toca Copiar y guárdalo como marcador. Funciona en la página de una receta, no aquí.",
     "reviewed": false
   },
   "Copy": {
@@ -1197,11 +1197,11 @@
     "reviewed": false
   },
   ", and the {meals} and {sessions} you made for them": {
-    "text": ", junto con {meals} y {sessions} que preparaste para esa persona",
+    "text": ", y las {meals} y {sessions} que preparaste para esta persona",
     "reviewed": false
   },
   ", and the {things} you made for them": {
-    "text": ", junto con {things} que preparaste para esa persona",
+    "text": ", y las {things} que preparaste para esta persona",
     "reviewed": false
   },
   "Their {n} logged days will be removed from this device{also}. Your recipes and workouts stay. A backup file you saved earlier still has them. This can't be undone.": {
@@ -1251,7 +1251,7 @@
     "reviewed": false
   },
   "{name} hasn't sent a goal, so there is nothing to aim at.": {
-    "text": "{name} no ha enviado un objetivo, así que no hay a qué apuntar.",
+    "text": "{name} no ha enviado un objetivo, así que no hay nada a qué apuntar.",
     "reviewed": false
   },
   "None of your recipes has macros yet.": {
@@ -1259,7 +1259,7 @@
     "reviewed": false
   },
   "Picks from your recipes to come close to {name}'s goal each day. Nothing is planned until you add it.": {
-    "text": "Elige entre tus recetas para acercarse al objetivo de {name} cada día. No se planifica nada hasta que lo agregues.",
+    "text": "Elige de tus recetas para acercarse al objetivo de {name} cada día. No se planifica nada hasta que lo agregues.",
     "reviewed": false
   },
   "Add {n} meals to the plan": {
@@ -1297,7 +1297,7 @@
     "reviewed": false
   },
   "{n} from only some foods": {
-    "text": "{n} de solo algunos alimentos",
+    "text": "{n} con solo algunos alimentos",
     "reviewed": false
   },
   "{amount} a day": {
@@ -1388,7 +1388,7 @@
   },
   "{n} not tied to a meal": {
     "one": "{n} sin comida asignada",
-    "other": "{n} sin comida asignada",
+    "other": "{n} sin asignar a una comida",
     "reviewed": false
   },
   "Nothing logged at {meal}": {
@@ -1396,7 +1396,7 @@
     "reviewed": false
   },
   "Logged at {meal}": {
-    "text": "Registrado en {meal}",
+    "text": "Registrado en: {meal}",
     "reviewed": false
   },
   "Booked {n} days, {range}": {
@@ -1414,12 +1414,12 @@
     "reviewed": false
   },
   "logged {n}": {
-    "text": "con registro {n}",
+    "text": "registrados {n}",
     "reviewed": false
   },
   "{n} training days, {logged} logged": {
-    "one": "{n} día de entrenamiento, {logged} con registro",
-    "other": "{n} días de entrenamiento, {logged} con registro",
+    "one": "{n} día de entrenamiento, {logged} registrados",
+    "other": "{n} días de entrenamiento, {logged} registrados",
     "reviewed": false
   },
   "{n} outside the log they sent": {
@@ -1427,8 +1427,8 @@
     "reviewed": false
   },
   "{n} other days logged": {
-    "one": "{n} día más registrado",
-    "other": "{n} días más registrados",
+    "one": "{n} otro día registrado",
+    "other": "{n} otros días registrados",
     "reviewed": false
   },
   "logged": {
@@ -1496,7 +1496,7 @@
     "reviewed": false
   },
   "Macros for the whole dish": {
-    "text": "Macros de todo el plato",
+    "text": "Macros del plato completo",
     "reviewed": false
   },
   "No macros": {
@@ -1618,7 +1618,7 @@
     "reviewed": false
   },
   "When a client taps <b>Send to Coach</b> in LIFT, you get an email with a button. Tap it and they land here.": {
-    "text": "Cuando un cliente toca <b>Send to Coach</b> en LIFT, recibes un correo con un botón. Tócalo y llega aquí.",
+    "text": "Cuando un cliente toca <b>Enviar al entrenador</b> en LIFT, recibes un correo con un botón. Tócalo y llega aquí.",
     "reviewed": false
   },
   "How to connect a client": {
@@ -1678,7 +1678,7 @@
     "reviewed": false
   },
   "Remove this client": {
-    "text": "Quitar a este cliente",
+    "text": "Quitar este cliente",
     "reviewed": false
   },
   "New recipe": {
@@ -1694,7 +1694,7 @@
     "reviewed": false
   },
   "Import from a photo": {
-    "text": "Importar de una foto",
+    "text": "Importar desde una foto",
     "reviewed": false
   },
   "Send recipes from your browser": {
@@ -1726,7 +1726,7 @@
     "reviewed": false
   },
   "For a recipe written out as text — a video caption, an email, a card off the fridge. Nothing is sent anywhere; this reads what you paste and fills the recipe form, which you then check.": {
-    "text": "Para una receta escrita como texto: la descripción de un video, un correo, una tarjeta del refrigerador. No se envía nada a ningún lado; esto lee lo que pegas y llena el formulario de la receta, que luego revisas.",
+    "text": "Para una receta escrita como texto: el texto de un video, un correo, una tarjeta del refrigerador. No se envía nada a ningún lado; esto lee lo que pegas y llena el formulario de la receta, que luego revisas.",
     "reviewed": false
   },
   "A recipe website's address will not work here. Use Send recipes from your browser for a website instead.": {
@@ -1742,7 +1742,7 @@
     "reviewed": false
   },
   "Save this as a bookmark once. On any recipe page, tap the bookmark and the recipe opens here for you to check. Coach never visits the page.": {
-    "text": "Guárdalo como marcador una vez. En cualquier página de receta, toca el marcador y la receta se abre aquí para que la revises. Coach nunca visita la página.",
+    "text": "Guarda esto como marcador una vez. En cualquier página de receta, toca el marcador y la receta se abre aquí para que la revises. Coach nunca visita la página.",
     "reviewed": false
   },
   "On a computer, drag it to your bookmarks bar.": {
@@ -1770,7 +1770,7 @@
     "reviewed": false
   },
   "Edit the bookmark. Name it Send to Coach, and paste over its address.": {
-    "text": "Edita el marcador. Ponle de nombre Send to Coach y pega encima de su dirección.",
+    "text": "Edita el marcador. Llámalo Send to Coach y pega sobre su dirección.",
     "reviewed": false
   },
   "On a recipe page, type Send to Coach in the address bar and tap the bookmark.": {
@@ -1882,7 +1882,7 @@
     "reviewed": false
   },
   "Planning for": {
-    "text": "Planificando para",
+    "text": "Planeando para",
     "reviewed": false
   },
   "Fill this week": {
@@ -1890,7 +1890,7 @@
     "reviewed": false
   },
   "Meals to fill": {
-    "text": "Comidas que llenar",
+    "text": "Comidas por llenar",
     "reviewed": false
   },
   "Suggest": {
@@ -2090,7 +2090,7 @@
     "reviewed": false
   },
   "Your client taps <b>Send to Coach</b> in LIFT.": {
-    "text": "Tu cliente toca <b>Send to Coach</b> en LIFT.",
+    "text": "Tu cliente toca <b>Enviar al entrenador</b> en LIFT.",
     "reviewed": false
   },
   "Their mail app opens already filled in — they just hit Send.": {
@@ -2114,7 +2114,7 @@
     "reviewed": false
   },
   "Map licenses": {
-    "text": "Licencias de los mapas",
+    "text": "Licencias del mapa",
     "reviewed": false
   },
   "Street data is © <b>OpenStreetMap</b> contributors, available under the <a href=\"https://opendatacommons.org/licenses/odbl/\" target=\"_blank\" rel=\"noopener\">Open Database License</a>, and is served by <b>OpenFreeMap</b>.": {
@@ -2138,11 +2138,11 @@
     "reviewed": false
   },
   "Save a backup file": {
-    "text": "Guardar una copia de seguridad",
+    "text": "Guardar un archivo de copia de seguridad",
     "reviewed": false
   },
   "Restore from a backup file": {
-    "text": "Restaurar desde una copia de seguridad",
+    "text": "Restaurar desde un archivo de copia de seguridad",
     "reviewed": false
   },
   "This recipe has no steps yet.": {
@@ -2162,7 +2162,7 @@
     "reviewed": false
   },
   "Beef chili": {
-    "text": "Chili de res",
+    "text": "Chili con carne",
     "reviewed": false
   },
   "Lower A": {
@@ -2190,7 +2190,7 @@
     "reviewed": false
   },
   "Couldn't finish. Try again to pick up where it stopped.": {
-    "text": "No se pudo terminar. Intenta otra vez para seguir donde se detuvo.",
+    "text": "No se pudo terminar. Vuelve a intentarlo para seguir donde se detuvo.",
     "reviewed": false
   },
   "OpenStreetMap data from OpenFreeMap": {
@@ -2198,7 +2198,7 @@
     "reviewed": false
   },
   "OpenFreeMap learns which area you asked for, once.": {
-    "text": "OpenFreeMap sabe qué área pediste, una vez.",
+    "text": "OpenFreeMap se entera de qué área pediste, una sola vez.",
     "reviewed": false
   },
   "Download": {
@@ -2386,7 +2386,7 @@
     "reviewed": false
   },
   "Other": {
-    "text": "Otros",
+    "text": "Otro",
     "reviewed": false
   },
   "No ingredients": {
@@ -2478,15 +2478,15 @@
     "reviewed": false
   },
   "Split on the headings in the text — check it read them right.": {
-    "text": "Se dividió según los títulos del texto: revisa que los haya leído bien.",
+    "text": "Se dividió según los encabezados del texto: revisa que los haya leído bien.",
     "reviewed": false
   },
   "The text labeled one section and this worked out the rest, so check the division.": {
-    "text": "El texto marcaba una sección y esto dedujo el resto, así que revisa la división.",
+    "text": "El texto marcaba una sección y el resto se dedujo, así que revisa la división.",
     "reviewed": false
   },
   "The text had no headings, so everything landed in Ingredients — cut any method steps out and paste them into Method.": {
-    "text": "El texto no tenía títulos, así que todo quedó en Ingredientes: corta los pasos de preparación y pégalos en Preparación.",
+    "text": "El texto no tenía encabezados, así que todo quedó en Ingredientes: corta los pasos de preparación y pégalos en Preparación.",
     "reviewed": false
   },
   "Only empty meals are filled. A recipe is used at most once a day and twice a week.": {
@@ -2514,7 +2514,7 @@
     "reviewed": false
   },
   "A meal row says what the log holds at that meal. Whether it was this dish, only they know.": {
-    "text": "Una fila de comida dice lo que tiene el registro en esa comida. Si fue este plato, solo ellos lo saben.",
+    "text": "Una fila de comida dice lo que el registro tiene en esa comida. Si fue este plato, solo ellos lo saben.",
     "reviewed": false
   },
   "Removed workout": {
@@ -2526,7 +2526,7 @@
     "reviewed": false
   },
   "Estimated from an import — check these before sending.": {
-    "text": "Estimado a partir de una importación: revísalo antes de enviar.",
+    "text": "Estimados a partir de una importación: revísalos antes de enviar.",
     "reviewed": false
   },
   "Neck": {
