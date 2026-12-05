@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
+import './test-english.mjs';
 
 // Moving a planned meal in Cook -> Plan (plan-move.js), by the Move panel or
 // by a drag, and the page's wiring of both. Test names are the ones every Cook
@@ -104,7 +105,7 @@ test('testMoveWithoutDragging', () => {
   const said = [];
   const stores = { plans: PLANS() };
   const run = new Function('$', 'document', 'CoachPlanMove', 'stores', 'save', 'COOK_KEY', 'renderCook',
-    'cookWeek', 'dayLabel', 'planClientId', 'openPanel', 'closePanel', 'say',
+    'cookWeek', 'dayWords', 'planClientId', 'openPanel', 'closePanel', 'say',
     `let plans = stores.plans;
      ${sourceOf('function moveMeal(id, day, meal) {')}
      ${sourceOf('function openMovePanel(p) {')}
@@ -139,7 +140,7 @@ test('testMoveWithoutDragging', () => {
 
 test('a drag carries only the id, under the private type, and drops through moveMeal', () => {
   const render = sourceOf('function renderCookPlan() {');
-  assert.ok(render.includes("cookEl('button', 'chip', 'Move')"), 'a visible Move on every meal');
+  assert.ok(render.includes("cookEl('button', 'chip', t('Move'))"), 'a visible Move on every meal');
   assert.ok(render.includes('openMovePanel(p)'));
   assert.ok(render.includes('draggable = true'));
   assert.ok(render.includes('setData(CoachPlanMove.DRAG_TYPE, p.id)'));
