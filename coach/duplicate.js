@@ -21,6 +21,13 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   function deepCopy(value) { return JSON.parse(JSON.stringify(value)); }
 
   function names(list) {
@@ -58,7 +65,7 @@
   }
 
   /** The Duplicate button's accessible name. */
-  function spoken(name) { return 'Duplicate ' + name; }
+  function spoken(name) { return t('Duplicate {name}', { name: name }); }
 
   global.CoachDuplicate = { recipe: recipe, workout: workout, spoken: spoken };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -19,6 +19,19 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+  var tn = function (n, one, other, v) {
+    if (global.CoachI18n) return global.CoachI18n.tn(n, one, other, v);
+    var vars = { n: n };
+    Object.keys(v || {}).forEach(function (k) { vars[k] = v[k]; });
+    return t(n === 1 ? one : other, vars);
+  };
+
   var STEP = 0.5;
   var MIN = 0.5;
 
@@ -31,13 +44,13 @@
   }
 
   function heading(tag, count) {
-    return tag + ' · ' + count + (count === 1 ? ' recipe' : ' recipes');
+    return tag + ' · ' + tn(count, '{n} recipe', '{n} recipes');
   }
 
   function availability(clients) {
     return (clients || []).length
       ? { enabled: true, line: null }
-      : { enabled: false, line: 'Add a client first.' };
+      : { enabled: false, line: t('Add a client first.') };
   }
 
   /** One aggregate of the shown recipes, each at its chosen servings (its own

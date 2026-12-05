@@ -18,10 +18,17 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   var MEALS = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
   var DRAG_TYPE = 'application/x-dugcanlift-meal';
 
-  function label(meal) { return meal.charAt(0) + meal.slice(1).toLowerCase(); }
+  function label(meal) { return t(meal.charAt(0) + meal.slice(1).toLowerCase()); }
 
   /** Whether the panel's choice differs from where the meal is. */
   function canMove(meal, day, slot) {
@@ -50,15 +57,15 @@
     return MEALS.map(function (m) { return { value: m, label: label(m) }; });
   }
 
-  function title(name) { return 'Move ' + name; }
+  function title(name) { return t('Move {name}', { name: name }); }
 
   /** The Move button's accessible name. */
-  function moveName(name) { return 'Move ' + name; }
+  function moveName(name) { return t('Move {name}', { name: name }); }
 
   /** What a screen reader hears after a move: the day as the plan shows it,
    *  the meal lowercased. */
   function movedMessage(name, dayLabel, meal) {
-    return 'Moved ' + name + ' to ' + dayLabel + ', ' + meal.toLowerCase() + '.';
+    return t('Moved {name} to {day}, {meal}.', { name: name, day: dayLabel, meal: label(meal).toLowerCase() });
   }
 
   global.CoachPlanMove = {
