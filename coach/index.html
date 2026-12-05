@@ -593,6 +593,15 @@
     </div>
 
     <div class="panel">
+      <h2>Language</h2>
+      <div class="card">
+        <div class="chips" id="language-mode"></div>
+        <p class="muted">System follows your browser's language. Spanish is a first
+          translation, still being checked.</p>
+      </div>
+    </div>
+
+    <div class="panel">
       <h2>Training</h2>
       <div class="card">
         <label class="toggle" for="effort-rir">
@@ -716,6 +725,8 @@
      style.css "@media print"). -->
 <div id="printout"></div>
 
+<!-- First, so every script after it can say its words in the chosen language. -->
+<script src="i18n.js"></script>
 <script src="cook/aisles.js"></script>
 <script src="cook/cook-mode.js"></script>
 <script src="cook/tags.js"></script>

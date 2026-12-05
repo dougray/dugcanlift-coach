@@ -4,7 +4,7 @@
  * shell file changes, or browsers will keep serving the old one.
  */
 
-const CACHE = 'coach-v54';
+const CACHE = 'coach-v55';
 
 // The street map's engine (MapLibre, 1 MB) and its glyph ranges are not in
 // the install bundle: they are fetched the first time a map is shown and kept
@@ -33,6 +33,9 @@ const SHELL = [
   '/coach/style.css',
   '/coach/fonts/source-sans-3-latin.woff2',
   '/coach/fonts/source-sans-3-latin-ext.woff2',
+  // The words: i18n.js, and the Spanish table it reads (i18n/es.json).
+  '/coach/i18n.js',
+  '/coach/i18n/es.json',
   '/coach/parser.js',
   '/coach/recipe-import.js',
   '/coach/recipe-link.js',
