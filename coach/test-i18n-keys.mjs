@@ -101,7 +101,7 @@ function parseBody(html) {
   const body = html.slice(html.indexOf('<body'), html.lastIndexOf('</body>'));
   const root = { tag: '#root', attrs: [], children: [] };
   const stack = [root];
-  const token = /<!--[\s\S]*?-->|<\/([a-zA-Z0-9-]+)\s*>|<([a-zA-Z0-9-]+)((?:\s+[^\s=>\/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*\/?>/g;
+  const token = /<!--[\s\S]*?-->|<\/([a-zA-Z0-9-]+)\s*>|<([a-zA-Z0-9-]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
   let at = body.indexOf('>') + 1;
   token.lastIndex = at;
   let m;
