@@ -30,6 +30,19 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+  var tn = function (n, one, other, v) {
+    if (global.CoachI18n) return global.CoachI18n.tn(n, one, other, v);
+    var vars = { n: n };
+    Object.keys(v || {}).forEach(function (k) { vars[k] = v[k]; });
+    return t(n === 1 ? one : other, vars);
+  };
+
   var FIGURES = ['calories', 'proteinG', 'carbsG', 'fatG'];
   var SERVING_OPTIONS = [0.5, 1, 1.5, 2, 3, 4];
   var DEFAULT_SLOTS = ['breakfast', 'lunch', 'dinner'];
@@ -67,17 +80,17 @@
     if (!client || !list.length) return { shown: false, enabled: false, line: null };
     if (!usableGoal(client.goal)) {
       return { shown: true, enabled: false,
-        line: client.name + " hasn't sent a goal, so there is nothing to aim at." };
+        line: t("{name} hasn't sent a goal, so there is nothing to aim at.", { name: client.name }) };
     }
     var any = list.some(function (r) { return totals().hasNutrition(r && r.nutritionPerServing); });
-    if (!any) return { shown: true, enabled: false, line: 'None of your recipes has macros yet.' };
+    if (!any) return { shown: true, enabled: false, line: t('None of your recipes has macros yet.') };
     return { shown: true, enabled: true, line: null };
   }
 
   /** The sheet's opening sentence, naming the client. */
   function intro(client) {
-    return 'Picks from your recipes to come close to ' + client.name + "'s goal each day. "
-      + 'Nothing is planned until you add it.';
+    return t("Picks from your recipes to come close to {name}'s goal each day. "
+      + 'Nothing is planned until you add it.', { name: client.name });
   }
 
   /* ---------------- the slots, remembered on this device ---------------- */
@@ -226,12 +239,12 @@
   /* ---------------- words ---------------- */
 
   function addLabel(n) {
-    return 'Add ' + n + (n === 1 ? ' meal' : ' meals') + ' to the plan';
+    return tn(n, 'Add {n} meal to the plan', 'Add {n} meals to the plan');
   }
 
-  function alreadyPlanned(name) { return 'Already planned: ' + name; }
+  function alreadyPlanned(name) { return t('Already planned: {name}', { name: name }); }
 
-  function slotLabel(slot) { return slot.charAt(0).toUpperCase() + slot.slice(1); }
+  function slotLabel(slot) { return t(slot.charAt(0).toUpperCase() + slot.slice(1)); }
 
   /** The servings menu, with a value the picker returned added in order. */
   function servingOptions(current) {
@@ -243,9 +256,9 @@
     return out;
   }
 
-  function servingsName(name) { return 'Servings of ' + name; }
-  function changeName(dayLabel, slot) { return 'Change ' + dayLabel + ' ' + slot; }
-  function removeName(name) { return 'Remove ' + name + ' from the suggestions'; }
+  function servingsName(name) { return t('Servings of {name}', { name: name }); }
+  function changeName(dayLabel, slot) { return t('Change {day} {meal}', { day: dayLabel, meal: slot }); }
+  function removeName(name) { return t('Remove {name} from the suggestions', { name: name }); }
 
   global.CoachFillWeek = {
     STORAGE_KEY: 'coach.fillWeekSlots',

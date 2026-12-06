@@ -195,7 +195,7 @@ test('Duplicate follows Edit on a recipe card and a workout card, and opens the 
   const recipesView = app.slice(app.indexOf('function renderCookRecipes()'), app.indexOf('async function shareText'));
   assert.ok(recipesView.indexOf("'Edit'") < recipesView.indexOf("'Duplicate'"));
   assert.ok(recipesView.indexOf("'Duplicate'") < recipesView.indexOf("'Share'"));
-  assert.ok(recipesView.includes('`Duplicate ${r.name}`'));
+  assert.ok(recipesView.includes("t('Duplicate {name}', { name: r.name })"));
   assert.ok(app.includes('function duplicateRecipe('));
   const dupRecipe = app.slice(app.indexOf('function duplicateRecipe('), app.indexOf('\n}\n', app.indexOf('function duplicateRecipe(')));
   assert.ok(dupRecipe.includes('save(COOK_KEY.recipes'), 'saved at once');
@@ -204,7 +204,7 @@ test('Duplicate follows Edit on a recipe card and a workout card, and opens the 
 
   const list = app.slice(app.indexOf('function renderWorkoutList()'), app.indexOf('function openWorkoutForm('));
   assert.ok(list.indexOf("'Edit'") < list.indexOf("'Duplicate'"));
-  assert.ok(list.includes('`Duplicate ${workout.name}`'));
+  assert.ok(list.includes("t('Duplicate {name}', { name: workout.name })"));
   const dupWorkout = app.slice(app.indexOf('function duplicateWorkout('), app.indexOf('\n}\n', app.indexOf('function duplicateWorkout(')));
   assert.ok(dupWorkout.includes('save(TRAIN_KEY.workouts'));
   assert.ok(dupWorkout.includes('openWorkoutForm(copy.id)'));

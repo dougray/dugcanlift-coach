@@ -19,6 +19,13 @@
 (function (global) {
   'use strict';
 
+  /* Words on screen go through i18n.js. Loaded without it, as the tests load
+   * this file, they are the English below, byte for byte. */
+  var t = function (s, v) {
+    if (global.CoachI18n) return global.CoachI18n.t(s, v);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? String(v[k]) : m; });
+  };
+
   var CM_PER_INCH = 2.54;
 
   var SITES = [
@@ -85,7 +92,8 @@
 
   var defaultDate = function (key) {
     var p = key.split('-').map(Number);
-    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    var locale = global.CoachI18n ? global.CoachI18n.dateLocale() : undefined;
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
   };
 
   /**
@@ -109,7 +117,7 @@
       });
       if (!readings.length) return;
       var latestKey = readings[readings.length - 1];
-      var line = site.label + ' ' + valueText(days[latestKey].tape[site.backup], unit) + ' · ' + date(latestKey);
+      var line = t(site.label) + ' ' + valueText(days[latestKey].tape[site.backup], unit) + ' · ' + date(latestKey);
       if (readings.length > 1) {
         var firstKey = readings[0];
         line += ' (' + valueText(days[firstKey].tape[site.backup], unit) + ' · ' + date(firstKey) + ')';
