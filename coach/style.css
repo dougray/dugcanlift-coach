@@ -565,6 +565,10 @@ table.grid th:first-child, table.grid td:first-child { text-align: left; }
 table.grid tr:last-child td { border-bottom: none; }
 table.grid td.under { color: var(--accent-text); }
 
+/* The dough table's headings wrap: Spanish "% de panadero" on one line pushed
+ * the whole page sideways at 375px. */
+#dough-table th { white-space: normal; }
+
 /* The prescription editor's number fields. At phone width the card sits
  * inside the form's card, and the general 12px input padding plus the grid's
  * 10px cell padding left each field about 12px of text -- "40" read as "4".
