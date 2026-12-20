@@ -54,7 +54,12 @@ if [ -n "$DRY" ]; then
   exit 0
 fi
 
-if [ -z "$(git -C "$SITE" status --porcelain coach)" ]; then
+# A commit whose push failed last time still has to go out, though the copy now
+# matches it, so "nothing changed" is not enough to stop on.
+changed="$(git -C "$SITE" status --porcelain coach)"
+unpushed="$(git -C "$SITE" log --oneline '@{upstream}..HEAD' -- coach)"
+
+if [ -z "$changed" ] && [ -z "$unpushed" ]; then
   echo "==> already up to date, nothing to deploy"
   exit 0
 fi
@@ -70,10 +75,16 @@ echo "==> testing the site (needs node; the first run downloads the food databas
 )
 
 VERSION="$(git -C "$(dirname "$SRC")" rev-parse --short HEAD)"
-git -C "$SITE" add coach
-git -C "$SITE" commit -q -m "Deploy LIFT Coach $VERSION"
+if [ -n "$changed" ]; then
+  git -C "$SITE" add coach
+  git -C "$SITE" commit -q -m "Deploy LIFT Coach $VERSION"
+fi
 trap - EXIT
-git -C "$SITE" push --quiet
+if ! git -C "$SITE" push --quiet; then
+  echo "==> not deployed: the push failed. The commit is kept in $SITE;" >&2
+  echo "    run ./deploy.sh again to push it." >&2
+  exit 1
+fi
 
 echo "==> deployed $VERSION"
 echo "    GitHub Pages takes a minute: https://www.dugcanlift.com/coach/"

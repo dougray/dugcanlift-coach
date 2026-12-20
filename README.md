@@ -251,6 +251,9 @@ Before committing it runs what the site's CI runs: it fetches the food database,
 then the LIFT and Coach tests in the site copy. If anything fails, nothing is
 committed or pushed and the site's `coach/` is put back. It needs `node`.
 
+If the push itself fails, the commit stays in the site copy. Run `./deploy.sh`
+again and it tests and pushes it.
+
 It runs from your machine over SSH with the same key every other push to the
 site has used. There is no CI job and no token stored on GitHub — one less
 credential to rotate, and one less thing to go quiet when it expires.
